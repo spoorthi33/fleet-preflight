@@ -1,6 +1,6 @@
 # Fleet Preflight
 
-*Launch readiness and dispatch for a driverless truck fleet, built to keep up on bad nights.*
+_Launch readiness and dispatch for a driverless truck fleet, built to keep up on bad nights._
 
 > Work in progress. Current phase: 0, a normal night.
 

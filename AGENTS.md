@@ -17,12 +17,15 @@ built to keep up on bad nights. All company names, trucks, routes and data are f
 Created in task P0-1. Keep this list true as scripts change.
 
 - Install: `pnpm install`
+- Dev server (web): `pnpm dev`, then open http://localhost:5173
 - Lint: `pnpm lint` (Oxlint, type-aware)
-- Format: `pnpm format`
+- Format: `pnpm format`; check only: `pnpm format:check`
 - Typecheck: `pnpm typecheck`
 - Unit and property tests: `pnpm test`; one file: `pnpm vitest run path/to/file.test.ts`
-- Local database: `pnpm db:start`, `pnpm db:reset`, `pnpm db:test` (pgTAP)
-- End-to-end: `pnpm e2e`
+- Replay a fast-check failure: pass `{ seed, path }` from the failure message to `fc.assert`.
+- Unused files, exports and dependencies: `pnpm knip`
+- Local database: `pnpm db:start`, `pnpm db:reset`, `pnpm db:test` (pgTAP). Added in a later task.
+- End-to-end: `pnpm e2e`. Added in a later task.
 
 ## Conventions
 
@@ -34,7 +37,8 @@ Created in task P0-1. Keep this list true as scripts change.
 - No slow or outside work inside a database transaction. Queue it with Supabase Queues.
 - Validate data at the edges with Zod.
 - Name things in domain words: mission, truck, trailer, terminal, hold, pass, lane. No `utils/`.
-- Tests are deterministic: seeded randomness, injected clock, no sleeps.
+- Tests are reproducible: fixed seeds for simulators; property tests use a random seed and print it
+  on failure; injected clock, no sleeps.
 
 ## Workflow
 
@@ -47,3 +51,5 @@ Created in task P0-1. Keep this list true as scripts change.
 ## Gotchas
 
 - (Add each one the first time it bites.)
+- Safari doesn't ship Temporal yet. The web app needs a Temporal polyfill when it first uses
+  Temporal. Node 26 has Temporal built in, so `domain`, `sim` and tests don't.

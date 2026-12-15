@@ -1,0 +1,29 @@
+{
+  "name": "fleet-preflight",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "prepare": "lefthook install",
+    "dev": "pnpm --filter @fleet-preflight/web dev",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit -p . && pnpm -r typecheck",
+    "test": "vitest run",
+    "knip": "knip"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "knip": "6.56.0",
+    "lefthook": "2.3.3",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.3",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

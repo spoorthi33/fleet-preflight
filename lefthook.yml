@@ -5,4 +5,4 @@ pre-commit:
       run: pnpm exec prettier --check --ignore-unknown {staged_files}
     - name: lint
       glob: "*.{ts,tsx,js,jsx,mjs,cjs}"
-      run: pnpm exec oxlint --type-aware {staged_files}
+      run: pnpm exec oxlint --type-aware --deny-warnings {staged_files}

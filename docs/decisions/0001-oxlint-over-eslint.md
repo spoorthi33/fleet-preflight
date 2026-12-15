@@ -31,7 +31,7 @@ Option 3: Oxlint with type-aware linting, and Prettier for formatting.
 - Two tools instead of one (Oxlint and Prettier).
 - `oxlint-tsgolint` versions track TypeScript versions, so upgrade them together.
 - If a rule we need is missing, revisit this decision.
-- React Compiler lint rules run natively. Since v1.79, Oxlint has its own versions of the React Compiler
+- React Compiler lint rules run natively. Oxlint has its own versions of the React Compiler
   rules from `eslint-plugin-react-hooks` v7 (for example `react/immutability`, `react/purity`,
   `react/refs`). So we don't load that plugin through Oxlint's JS plugins, which are still alpha and
   slower. Oxlint's built-in `react/rules-of-hooks` and `react/exhaustive-deps` are on as errors.

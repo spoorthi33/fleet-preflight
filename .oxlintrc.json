@@ -12,6 +12,7 @@
     "react/react-in-jsx-scope": "off",
     "react/todo": "warn",
     "react/unsupported-syntax": "warn",
+    "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error"
   },
   "ignorePatterns": ["**/dist/**", "**/coverage/**"]

@@ -9,7 +9,7 @@
   "scripts": {
     "prepare": "lefthook install",
     "dev": "pnpm --filter @fleet-preflight/web dev",
-    "lint": "oxlint --type-aware",
+    "lint": "oxlint --type-aware --deny-warnings",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit -p . && pnpm -r typecheck",

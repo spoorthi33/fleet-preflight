@@ -155,3 +155,10 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Local agent settings
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Local handoff notes between reviewers and Claude Code (never committed)
+.notes/

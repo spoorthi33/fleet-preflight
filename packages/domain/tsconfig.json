@@ -1,4 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "vitest.config.ts"]
+  "compilerOptions": {
+    // Domain code is pure: no Node APIs. Tests are checked by tsconfig.test.json, because
+    // vitest's types reference Node's and would bring them back.
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.fixture.ts", "src/**/*.arbitrary.ts"]
 }

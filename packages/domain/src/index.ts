@@ -1,6 +1,22 @@
-// Placeholder from P0-1 to prove the toolchain. Replaced by real rules in later tasks.
-
-/** Total of a list of whole minutes. */
-export function totalMinutes(minutes: readonly number[]): number {
-  return minutes.reduce((total, value) => total + value, 0);
-}
+export { assign, type Assignment } from "./assign";
+export { PASS_MARGIN, RAIN_MARGIN, REPOSITION, TURNAROUND } from "./margins";
+export type {
+  Corridor,
+  LaneCorridor,
+  Mission,
+  Night,
+  RainWindow,
+  Reassignment,
+  Terminal,
+  Truck,
+} from "./night";
+export type { BlockingReason, RiskReason } from "./reason";
+export { suggestTrucks, type Qualification, type Suggestion, type Suggestions } from "./suggestion";
+export type { TimeWindow } from "./time-window";
+export {
+  evaluateMission,
+  evaluateNight,
+  type MissionVerdict,
+  type Status,
+  type Verdict,
+} from "./verdict";

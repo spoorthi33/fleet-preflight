@@ -20,7 +20,8 @@ Created in task P0-1. Keep this list true as scripts change.
 - Dev server (web): `pnpm dev`, then open http://localhost:5173
 - Lint: `pnpm lint` (Oxlint, type-aware)
 - Format: `pnpm format`; check only: `pnpm format:check`
-- Typecheck: `pnpm typecheck`
+- Typecheck: `pnpm typecheck` (`packages/domain` has two tsconfigs: code with no Node types, and
+  tests)
 - Unit and property tests: `pnpm test`; one file: `pnpm vitest run path/to/file.test.ts`
 - Replay a fast-check failure: pass `{ seed, path }` from the failure message to `fc.assert`.
 - Unused files, exports and dependencies: `pnpm knip`
@@ -74,7 +75,9 @@ Created in task P0-1. Keep this list true as scripts change.
 - Every table has row-level security on and explicit grants. Nothing is exposed by default.
 - No slow or outside work inside a database transaction. Queue it with Supabase Queues.
 - Validate data at the edges with Zod.
-- Name things in domain words: mission, truck, trailer, terminal, hold, pass, lane. No `utils/`.
+- Name things in domain words: mission, truck, trailer, terminal, hold, pass, corridor (a stretch of
+  road; weather is forecast per corridor), lane (a terminal-to-terminal route over one corridor, either
+  direction). No `utils/`.
 - Tests are reproducible: fixed seeds for simulators; property tests use a random seed and print it
   on failure; injected clock, no sleeps.
 

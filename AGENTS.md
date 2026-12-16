@@ -32,6 +32,12 @@ Created in task P0-1. Keep this list true as scripts change.
 
 ## Checks
 
+- main is protected by .github/rulesets/protect-main.json; change the file and the live ruleset together.
+  Repo merge settings: squash only, title = PR title, message = commit messages, branch deleted on
+  merge.
+- Merge with the default squash message. Guard can't see edits made in the merge dialog.
+- If BLOCKED_TERMS is missing, blocked-words fails on every PR and nothing can merge. Fix: the owner
+  recreates the secret. Never turn off the ruleset to get around it.
 - **Guard workflow** (`.github/workflows/guard.yml`, on every pull request, including title and
   description edits):
   - `gitleaks` scans the PR's commits for secrets. The gitleaks version is pinned and the download is

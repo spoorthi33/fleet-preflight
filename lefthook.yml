@@ -6,3 +6,15 @@ pre-commit:
     - name: lint
       glob: "*.{ts,tsx,js,jsx,mjs,cjs}"
       run: pnpm exec oxlint --type-aware --deny-warnings {staged_files}
+    - name: gitleaks
+      # Optional locally; the guard workflow always scans in CI.
+      run: >-
+        command -v gitleaks >/dev/null 2>&1
+        || { echo "gitleaks not installed; skipping (CI still checks)"; exit 0; };
+        gitleaks git --staged --redact --no-banner
+
+pre-push:
+  jobs:
+    - name: blocked-words
+      # Prints path:line and commit SHAs only. Skips with one line if the list file is missing.
+      run: node scripts/check-blocked-words.ts

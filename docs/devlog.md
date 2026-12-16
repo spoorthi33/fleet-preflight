@@ -8,6 +8,9 @@ Newest first. What happened, what surprised me, what I'd do differently.
   was already refused by the `Read` deny rule. Explicit `Edit(...)` denies were added anyway, to state
   the intent and to cover NotebookEdit, which `Read` denies don't block. Claude Code matches no
   path-scoped `Write(...)` rule; `Edit(...)` covers the Write tool.
+- The six named `.env` patterns became `Read(**/.env*)` and `Edit(**/.env*)`, because `.gitignore`
+  ignores every `.env.*` and a name like `.env.staging` had no rule. An allow rule can't override a
+  deny, so a future template is named `env.example`, not `.env.example`.
 - `.github/workflows/ci.yml` runs `format:check`, `lint`, `typecheck`, `test`, `knip` and the new root
   `build` (`pnpm -r --if-present build`) on every pull request and push to `main`. `build` is in CI so a
   broken Vite build can't merge.
@@ -19,8 +22,10 @@ Newest first. What happened, what surprised me, what I'd do differently.
   caches the store. setup-node's `package-manager-cache` is off so the store isn't cached twice.
 - The token is read-only (`contents: read`), and checkout doesn't keep it in `.git/config`.
 - The concurrency group includes the workflow name. Groups are shared across workflows, so without it the
-  guard workflow in PR B could cancel CI. Only pull request runs are cancelled; every push to `main` gets
-  a full run.
+  guard workflow in PR B could cancel CI. Pull requests share one group per PR and cancel superseded
+  runs. Pushes to `main` are grouped by commit SHA. A group holds only one pending run, and a newer
+  pending run cancels the older one even with `cancel-in-progress: false`. With one group per branch,
+  three quick pushes to `main` would have left the middle commit unchecked. `/code-review` caught this.
 - The runner is pinned to `ubuntu-26.04`, the image behind `ubuntu-latest` today (runner-images README),
   so an OS change happens on purpose, in its own commit.
 - No `LEFTHOOK` env in CI. `prepare` installs the git hooks there too, but CI never commits or pushes, so

@@ -46,6 +46,20 @@ export interface Night {
 }
 
 /** The corridor of the lane between two terminals, in either direction. */
-export function corridorOf(_night: Night, _from: Terminal, _to: Terminal): Corridor | undefined {
-  return undefined;
+export function corridorOf(night: Night, from: Terminal, to: Terminal): Corridor | undefined {
+  return night.lanes.find(
+    (lane) => (lane.from === from && lane.to === to) || (lane.from === to && lane.to === from),
+  )?.corridor;
+}
+
+export function truckOf(night: Night, truckId: string): Truck | undefined {
+  return night.trucks.find((truck) => truck.id === truckId);
+}
+
+export function missionOf(night: Night, missionId: string): Mission | undefined {
+  return night.missions.find((mission) => mission.id === missionId);
+}
+
+export function missionsOn(night: Night, truckId: string): readonly Mission[] {
+  return night.missions.filter((mission) => mission.truckId === truckId);
 }

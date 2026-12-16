@@ -1,5 +1,9 @@
-import type { Night, Terminal } from "./night";
-import type { RiskReason } from "./reason";
+import type { Mission, Night, Terminal, Truck } from "./night";
+import { missionOf } from "./night";
+import { passMargin } from "./pass";
+import { placeOnTruck } from "./placement";
+import type { BlockingReason, RiskReason } from "./reason";
+import { checkPlacement } from "./verdict";
 
 /** The facts that make a truck qualify for a mission. */
 export interface Qualification {
@@ -24,7 +28,63 @@ export type Suggestions =
   | { readonly ok: true; readonly suggestions: readonly Suggestion[] }
   | { readonly ok: false; readonly reason: "mission-unknown" };
 
+const MOST_SUGGESTIONS = 3;
+
+/** Places the mission on the truck and checks R1-R3 there. At-risk reasons are kept. */
+export function qualify(
+  night: Night,
+  mission: Mission,
+  truck: Truck,
+):
+  | { readonly ok: true; readonly suggestion: Suggestion }
+  | { readonly ok: false; readonly blocking: readonly BlockingReason[] } {
+  const placement = placeOnTruck(night, mission, truck);
+  const { blocking, risks } = checkPlacement(night, mission, truck.id, placement.window);
+  if (blocking.length > 0) {
+    return { ok: false, blocking };
+  }
+  return {
+    ok: true,
+    suggestion: {
+      truckId: truck.id,
+      delay: placement.delay,
+      start: placement.window.start,
+      end: placement.window.end,
+      risks,
+      qualifies: {
+        location: placement.location,
+        freeAt: placement.freeAt,
+        repositioned: placement.repositioned,
+        rainCleared: truck.rainCleared,
+        passValidUntil: truck.passValidUntil,
+        passMargin: passMargin(truck, placement.window),
+      },
+    },
+  };
+}
+
+/** Shortest delay first, then longest pass margin, then truck id. */
+function byRank(a: Suggestion, b: Suggestion): number {
+  return (
+    Temporal.Duration.compare(a.delay, b.delay) ||
+    Temporal.Duration.compare(b.qualifies.passMargin, a.qualifies.passMargin) ||
+    (a.truckId < b.truckId ? -1 : a.truckId > b.truckId ? 1 : 0)
+  );
+}
+
 /** Up to 3 other trucks that could take the mission, best first. */
-export function suggestTrucks(_night: Night, _missionId: string): Suggestions {
-  return { ok: true, suggestions: [] };
+export function suggestTrucks(night: Night, missionId: string): Suggestions {
+  const mission = missionOf(night, missionId);
+  if (mission === undefined) {
+    return { ok: false, reason: "mission-unknown" };
+  }
+  const suggestions = night.trucks
+    .filter((truck) => truck.id !== mission.truckId)
+    .flatMap((truck) => {
+      const result = qualify(night, mission, truck);
+      return result.ok ? [result.suggestion] : [];
+    })
+    .toSorted(byRank)
+    .slice(0, MOST_SUGGESTIONS);
+  return { ok: true, suggestions };
 }

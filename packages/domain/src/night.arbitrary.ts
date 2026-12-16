@@ -15,16 +15,21 @@ import type {
 
 const TERMINALS: readonly Terminal[] = ["Northgate", "Harbor", "Ridgeway", "Mesa", "Cedar Point"];
 const CORRIDORS: readonly Corridor[] = ["A", "B", "C", "D", "E"];
+/** Corridor A, the board's storm corridor, comes up most, so rain often hits a mission's lane. */
+const corridorArbitrary: fc.Arbitrary<Corridor> = fc.oneof(
+  { weight: 2, arbitrary: fc.constant<Corridor>("A") },
+  { weight: 3, arbitrary: fc.constantFrom(...CORRIDORS) },
+);
 const NIGHT_START = Temporal.Instant.from("2026-12-16T18:00:00Z");
 
 const TERMINAL_PAIRS: readonly (readonly [Terminal, Terminal])[] = TERMINALS.flatMap((from, i) =>
   TERMINALS.slice(i + 1).map((to) => [from, to] as const),
 );
 
-/** An instant from 18:00 to 18:00 + `latest` minutes, on a 5-minute grid. */
-function instant(latest: number): fc.Arbitrary<Temporal.Instant> {
+/** An instant `earliest` to `latest` minutes after 18:00, on a 5-minute grid. */
+function instant(latest: number, earliest = 0): fc.Arbitrary<Temporal.Instant> {
   return fc
-    .integer({ min: 0, max: latest / 5 })
+    .integer({ min: earliest / 5, max: latest / 5 })
     .map((steps) => NIGHT_START.add({ minutes: steps * 5 }));
 }
 
@@ -41,7 +46,7 @@ const lanes: fc.Arbitrary<LaneCorridor[]> = fc
       fc
         .option(
           fc.record({
-            corridor: fc.constantFrom(...CORRIDORS),
+            corridor: corridorArbitrary,
             reversed: fc.boolean(),
           }),
           { nil: undefined, freq: 10 },
@@ -58,14 +63,14 @@ const lanes: fc.Arbitrary<LaneCorridor[]> = fc
   .map((all) => all.filter((lane) => lane !== undefined));
 
 const rainWindow: fc.Arbitrary<RainWindow> = fc
-  .record({ corridor: fc.constantFrom(...CORRIDORS), start: instant(700), span: length(30, 360) })
+  .record({ corridor: corridorArbitrary, start: instant(700), span: length(30, 360) })
   .map(({ corridor, start, span }) => ({ corridor, start, end: start.add(span) }));
 
 function truck(id: string): fc.Arbitrary<Truck> {
   return fc.record({
     id: fc.constant(id),
     rainCleared: fc.boolean(),
-    passValidUntil: instant(840),
+    passValidUntil: instant(840, 240),
     startTerminal: fc.constantFrom(...TERMINALS),
   });
 }
@@ -76,7 +81,7 @@ function missions(truckIds: readonly string[]): fc.Arbitrary<Mission[]> {
     lane: fc.constantFrom(...TERMINAL_PAIRS),
     reversed: fc.boolean(),
     start: instant(600),
-    span: length(30, 240),
+    span: length(30, 180),
   });
   return fc.array(one, { maxLength: 8 }).map((drafts) =>
     drafts.map(({ truckId, lane: [a, b], reversed, start, span }, index) => ({

@@ -10,12 +10,8 @@ export function at(time: string): Temporal.Instant {
   return Temporal.Instant.from(`2026-12-${day}T${time}:00Z`);
 }
 
-export function minutes(count: number): Temporal.Duration {
-  return Temporal.Duration.from({ minutes: count });
-}
-
 /** Northgate <-> Harbor runs over corridor A, as on the board. */
-export const LANES: readonly LaneCorridor[] = [
+const LANES: readonly LaneCorridor[] = [
   { from: "Northgate", to: "Harbor", corridor: "A" },
   { from: "Harbor", to: "Ridgeway", corridor: "B" },
   { from: "Northgate", to: "Mesa", corridor: "C" },

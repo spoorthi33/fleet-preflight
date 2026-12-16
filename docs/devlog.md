@@ -31,6 +31,9 @@ Newest first. What happened, what surprised me, what I'd do differently.
 - No `LEFTHOOK` env in CI. `prepare` installs the git hooks there too, but CI never commits or pushes, so
   they never run, and CI installs exactly what we install locally. Also, in lefthook 2.3.3
   `LEFTHOOK=0` is read only by `lefthook run`, not by `lefthook install`.
+- Vercel preview deploys failed on this PR. Install and build succeeded, but Vercel couldn't find the
+  output. Root `vercel.json` now sets the install command, builds only `@fleet-preflight/web`, and
+  points `outputDirectory` at `apps/web/dist`, so a deploy builds the same way CI does.
 
 ## 2026-12-15: P0-1 scaffold
 

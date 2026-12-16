@@ -32,6 +32,7 @@ Created in task P0-1. Keep this list true as scripts change.
 
 ## Checks
 
+- main is protected by .github/rulesets/protect-main.json; change the file and the live ruleset together.
 - **Guard workflow** (`.github/workflows/guard.yml`, on every pull request, including title and
   description edits):
   - `gitleaks` scans the PR's commits for secrets. The gitleaks version is pinned and the download is

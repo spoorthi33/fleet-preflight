@@ -2,6 +2,20 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-16: P0-2c protect main
+
+- Ruleset `protect-main` (id 29722770, no bypass actors) on the default branch: no deletion, no
+  force-push, linear history, changes only through a pull request (0 approvals, squash only), and
+  `checks`, `gitleaks` and `blocked-words` must pass with the branch up to date (strict).
+- The three checks are pinned to the GitHub Actions app (integration_id 15368), so a status with the
+  same name from another source doesn't count. Vercel's check is not required.
+- Guard runs on pull requests only, so its checks never appear on `main`'s commits. I confirmed their
+  names on PR #7's head commit instead. Required checks are evaluated on the PR head.
+- Repo merge settings: squash only, squash title = PR title, squash message = the branch's commit
+  messages (`COMMIT_MESSAGES`), branch deleted on merge.
+- GitHub added `require_extra_approval_for_unattributed_changes: true` to the pull request rule as a
+  default; it is not in the file.
+
 ## 2026-12-16: P0-2b guard
 
 - `.github/workflows/guard.yml` runs gitleaks and a blocked-words check on every pull request. Its

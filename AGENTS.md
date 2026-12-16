@@ -36,16 +36,28 @@ Created in task P0-1. Keep this list true as scripts change.
   description edits):
   - `gitleaks` scans the PR's commits for secrets. The gitleaks version is pinned and the download is
     checksum-verified. Findings are redacted.
-  - `blocked-words` checks tracked files (except `pnpm-lock.yaml`), the PR's commit messages, and the
-    PR title and description against a private word list. It prints counts only and fails if the list
-    is missing.
+  - `blocked-words` checks a private word list against:
+    - the checked-out tree: every file path, and the contents of every file except `pnpm-lock.yaml`;
+    - every commit in the PR: its message, the lines it adds, and the paths it adds or renames to.
+      A word added and later removed in the same PR is still caught.
+    - the PR title and description.
+  - It prints counts only and fails if the list is missing.
 - **Locally** (Lefthook):
   - pre-commit runs `gitleaks` on staged changes, if gitleaks is installed.
-  - pre-push runs the blocked-words check. It prints `path:line` and `commit <short sha>` only, never
-    the word, so open each location to see it.
+  - pre-push runs the blocked-words check on **the commit you're on** (HEAD): its tree, plus every
+    commit in `origin/main..HEAD`. Uncommitted edits are ignored. If you push a branch other than the
+    one checked out, CI is the check for it.
+  - It prints `path:line` and `commit <short sha> (reason)` only, never the word. It never prints a
+    path that contains a word, only a count. Open each location to see the word.
 - **The word list lives outside the repo:** the `BLOCKED_TERMS` repo secret in CI, and
-  `~/.config/fleet-preflight/blocked-terms.txt` locally. One word per line, matched as plain text,
-  ignoring case. Only the owner creates or edits either; agents never read or print them.
+  `~/.config/fleet-preflight/blocked-terms.txt` locally. One entry per line. Only the owner creates
+  or edits either; agents never read or print them.
+- **Matching limits:**
+  - Entries are trimmed and matched as plain-text substrings, ignoring case, so `" ai "` becomes `ai`
+    and also matches inside `maintain`.
+  - Matching is one line at a time, so a phrase that wraps onto the next line (common in Prettier's
+    Markdown) is missed. Prefer single words.
+  - Files with a NUL byte count as binary and are skipped, which includes UTF-16 text files.
 
 ## Conventions
 

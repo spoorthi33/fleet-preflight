@@ -15,6 +15,19 @@ Newest first. What happened, what surprised me, what I'd do differently.
 - CI mode is chosen by `CI=true`, not by a flag, so CI can't end up in the mode that prints locations.
   CI prints counts only. Local mode prints `path:line` and `commit <short sha>`, never the word, so
   the list doesn't appear in terminal or agent output.
+- `/code-review` found three real gaps in the first version, each now covered by a test written first:
+  - It read only the final files, so a word added and later removed in the same PR passed. It now
+    also checks every commit's added lines, and the paths each commit adds or renames to
+    (`git log --name-status`).
+  - It didn't check file names, and local mode printed paths as they are, which could show a word.
+    Paths are now matched, and a matching path is counted, never printed.
+  - Pre-push read the working tree, so uncommitted edits changed the result. It now reads the HEAD tree
+    from git (`ls-tree` plus one `cat-file --batch` call): the commit you're on.
+- An unreadable range, such as a missing `origin/main`, now fails with one line instead of a stack
+  trace. `--range=` is accepted too.
+- Known limits, written in AGENTS.md rather than handled: entries are trimmed substrings, matching is
+  per line so a wrapped phrase is missed, and files with NUL bytes (including UTF-16) are skipped as
+  binary.
 - The list comes from the `BLOCKED_TERMS` secret in CI, and the check fails closed when it's missing
   or empty. Pull requests from forks get no secrets, so they fail too. That's fine for a one-person
   repo.

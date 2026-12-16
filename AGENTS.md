@@ -24,6 +24,7 @@ Created in task P0-1. Keep this list true as scripts change.
 - Unit and property tests: `pnpm test`; one file: `pnpm vitest run path/to/file.test.ts`
 - Replay a fast-check failure: pass `{ seed, path }` from the failure message to `fc.assert`.
 - Unused files, exports and dependencies: `pnpm knip`
+- Build every package that has a build script: `pnpm build`
 - Local database: `pnpm db:start`, `pnpm db:reset`, `pnpm db:test` (pgTAP). Added in a later task.
 - End-to-end: `pnpm e2e`. Added in a later task.
 
@@ -53,3 +54,4 @@ Created in task P0-1. Keep this list true as scripts change.
 - (Add each one the first time it bites.)
 - Safari doesn't ship Temporal yet. The web app needs a Temporal polyfill when it first uses
   Temporal. Node 26 has Temporal built in, so `domain`, `sim` and tests don't.
+- Claude Code can't read or write .env files (deny rule); the owner creates them.

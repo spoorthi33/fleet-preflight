@@ -14,7 +14,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit -p . && pnpm -r typecheck",
     "test": "vitest run",
-    "knip": "knip"
+    "knip": "knip",
+    "build": "pnpm -r --if-present build"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

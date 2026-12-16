@@ -2,6 +2,39 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-15: P0-2a CI
+
+- The Claude Code hook tests (format on edit, Stop-hook checks) passed in a fresh session. Writing `.env`
+  was already refused by the `Read` deny rule. Explicit `Edit(...)` denies were added anyway, to state
+  the intent and to cover NotebookEdit, which `Read` denies don't block. Claude Code matches no
+  path-scoped `Write(...)` rule; `Edit(...)` covers the Write tool.
+- The six named `.env` patterns became `Read(**/.env*)` and `Edit(**/.env*)`, because `.gitignore`
+  ignores every `.env.*` and a name like `.env.staging` had no rule. An allow rule can't override a
+  deny, so a future template is named `env.example`, not `.env.example`.
+- `.github/workflows/ci.yml` runs `format:check`, `lint`, `typecheck`, `test`, `knip` and the new root
+  `build` (`pnpm -r --if-present build`) on every pull request and push to `main`. `build` is in CI so a
+  broken Vite build can't merge.
+- Every action is pinned to a full commit SHA, checked against the official release with `gh api`:
+  `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `pnpm/action-setup` v6.1.1. pnpm's tag is
+  annotated, so the tag object had to be dereferenced to its commit. Copying the tag object's SHA would
+  have pinned the wrong thing.
+- pnpm comes from `packageManager` via `pnpm/action-setup`, because Node 26 has no Corepack. That action
+  caches the store. setup-node's `package-manager-cache` is off so the store isn't cached twice.
+- The token is read-only (`contents: read`), and checkout doesn't keep it in `.git/config`.
+- The concurrency group includes the workflow name. Groups are shared across workflows, so without it the
+  guard workflow in PR B could cancel CI. Pull requests share one group per PR and cancel superseded
+  runs. Pushes to `main` are grouped by commit SHA. A group holds only one pending run, and a newer
+  pending run cancels the older one even with `cancel-in-progress: false`. With one group per branch,
+  three quick pushes to `main` would have left the middle commit unchecked. `/code-review` caught this.
+- The runner is pinned to `ubuntu-26.04`, the image behind `ubuntu-latest` today (runner-images README),
+  so an OS change happens on purpose, in its own commit.
+- No `LEFTHOOK` env in CI. `prepare` installs the git hooks there too, but CI never commits or pushes, so
+  they never run, and CI installs exactly what we install locally. Also, in lefthook 2.3.3
+  `LEFTHOOK=0` is read only by `lefthook run`, not by `lefthook install`.
+- Vercel preview deploys failed on this PR. Install and build succeeded, but Vercel couldn't find the
+  output. Root `vercel.json` now sets the install command, builds only `@fleet-preflight/web`, and
+  points `outputDirectory` at `apps/web/dist`, so a deploy builds the same way CI does.
+
 ## 2026-12-15: P0-1 scaffold
 
 - Set up the pnpm workspace (`apps/web`, `packages/domain`, `packages/sim`) with exact pins, Node 26,

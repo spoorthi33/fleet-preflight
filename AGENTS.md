@@ -24,6 +24,7 @@ Created in task P0-1. Keep this list true as scripts change.
 - Unit and property tests: `pnpm test`; one file: `pnpm vitest run path/to/file.test.ts`
 - Replay a fast-check failure: pass `{ seed, path }` from the failure message to `fc.assert`.
 - Unused files, exports and dependencies: `pnpm knip`
+- Build every package that has a build script: `pnpm build`
 - Local database: `pnpm db:start`, `pnpm db:reset`, `pnpm db:test` (pgTAP). Added in a later task.
 - End-to-end: `pnpm e2e`. Added in a later task.
 
@@ -44,7 +45,7 @@ Created in task P0-1. Keep this list true as scripts change.
 
 - One issue, one branch, one pull request. Commit messages follow Conventional Commits.
 - Plan before editing. Write the failing test before the fix.
-- Never commit secrets. `.env*` is ignored; `.env.example` lists variable names only.
+- Never commit secrets. `.env*` is ignored; `env.example` lists variable names only.
 - No real company names in code, docs or data.
 - Keep code, commits, pull requests and docs about the project only.
 
@@ -53,3 +54,6 @@ Created in task P0-1. Keep this list true as scripts change.
 - (Add each one the first time it bites.)
 - Safari doesn't ship Temporal yet. The web app needs a Temporal polyfill when it first uses
   Temporal. Node 26 has Temporal built in, so `domain`, `sim` and tests don't.
+- Claude Code can't read or write .env files (deny rule); the owner creates them. The rule matches
+  every name starting with `.env`, and an allow rule can't override a deny, so a template, if we ever
+  need one, is named `env.example` (no leading dot).

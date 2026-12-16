@@ -4,3 +4,6 @@
 export function totalMinutes(minutes: readonly number[]): number {
   return minutes.reduce((total, value) => total + value, 0);
 }
+
+// Deliberate type error to prove CI fails; reverted in the next commit.
+export const ciProof: number = "not a number";

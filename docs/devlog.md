@@ -2,6 +2,30 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-16: P0-2b guard
+
+- `.github/workflows/guard.yml` runs gitleaks and a blocked-words check on every pull request. Its
+  trigger includes `edited`, so changing the title or description re-runs it.
+- gitleaks v8.30.1 is downloaded from the official release and checked against the sha256 in that
+  release's `gitleaks_8.30.1_checksums.txt`. I also downloaded the tarball and checked it with
+  `shasum -a 256 -c`. I didn't use `gitleaks-action`: v3 needs a license for organization repos and a
+  token, and the plain binary is the same one used locally (Homebrew 8.30.1). Findings are `--redact`ed.
+- `scripts/check-blocked-words.ts` runs directly under Node 26, which strips types. The root tsconfig
+  sets `erasableSyntaxOnly` so typecheck rejects syntax Node can't strip.
+- CI mode is chosen by `CI=true`, not by a flag, so CI can't end up in the mode that prints locations.
+  CI prints counts only. Local mode prints `path:line` and `commit <short sha>`, never the word, so
+  the list doesn't appear in terminal or agent output.
+- The list comes from the `BLOCKED_TERMS` secret in CI, and the check fails closed when it's missing
+  or empty. Pull requests from forks get no secrets, so they fail too. That's fine for a one-person
+  repo.
+- The PR title, description and SHAs reach the script through `env:`, never `${{ }}` inside `run:`,
+  so a title can't inject shell code.
+- `pnpm-lock.yaml` is skipped, since its hashes can contain short words by chance. Binary files are
+  skipped too.
+- Tests run the real script in a temp git repo with made-up words. They build the environment from
+  scratch (vitest itself runs with `CI=true` on GitHub), use a temp `HOME`, and pass a git identity
+  with `-c` because CI has none.
+
 ## 2026-12-15: P0-2a CI
 
 - The Claude Code hook tests (format on edit, Stop-hook checks) passed in a fresh session. Writing `.env`

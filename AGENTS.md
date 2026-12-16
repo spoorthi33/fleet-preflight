@@ -25,8 +25,27 @@ Created in task P0-1. Keep this list true as scripts change.
 - Replay a fast-check failure: pass `{ seed, path }` from the failure message to `fc.assert`.
 - Unused files, exports and dependencies: `pnpm knip`
 - Build every package that has a build script: `pnpm build`
+- Blocked words: `node scripts/check-blocked-words.ts [--range <base>..<head>]` (default
+  `origin/main..HEAD`)
 - Local database: `pnpm db:start`, `pnpm db:reset`, `pnpm db:test` (pgTAP). Added in a later task.
 - End-to-end: `pnpm e2e`. Added in a later task.
+
+## Checks
+
+- **Guard workflow** (`.github/workflows/guard.yml`, on every pull request, including title and
+  description edits):
+  - `gitleaks` scans the PR's commits for secrets. The gitleaks version is pinned and the download is
+    checksum-verified. Findings are redacted.
+  - `blocked-words` checks tracked files (except `pnpm-lock.yaml`), the PR's commit messages, and the
+    PR title and description against a private word list. It prints counts only and fails if the list
+    is missing.
+- **Locally** (Lefthook):
+  - pre-commit runs `gitleaks` on staged changes, if gitleaks is installed.
+  - pre-push runs the blocked-words check. It prints `path:line` and `commit <short sha>` only, never
+    the word, so open each location to see it.
+- **The word list lives outside the repo:** the `BLOCKED_TERMS` repo secret in CI, and
+  `~/.config/fleet-preflight/blocked-terms.txt` locally. One word per line, matched as plain text,
+  ignoring case. Only the owner creates or edits either; agents never read or print them.
 
 ## Conventions
 

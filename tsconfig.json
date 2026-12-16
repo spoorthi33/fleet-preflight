@@ -1,7 +1,9 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // Scripts run directly under Node, which strips types: no enums or parameter properties.
+    "erasableSyntaxOnly": true
   },
-  "include": ["vitest.config.ts"]
+  "include": ["vitest.config.ts", "scripts/**/*.ts"]
 }

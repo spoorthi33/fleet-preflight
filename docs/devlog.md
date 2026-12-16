@@ -13,8 +13,10 @@ Newest first. What happened, what surprised me, what I'd do differently.
   names on PR #7's head commit instead. Required checks are evaluated on the PR head.
 - Repo merge settings: squash only, squash title = PR title, squash message = the branch's commit
   messages (`COMMIT_MESSAGES`), branch deleted on merge.
-- GitHub added `require_extra_approval_for_unattributed_changes: true` to the pull request rule as a
-  default; it is not in the file.
+- GitHub adds `require_extra_approval_for_unattributed_changes: true` by default; it only affects PRs
+  Copilot opens under its own identity and does nothing with 0 approvals, so the file now includes it.
+- Guard can't see a squash message edited in the merge dialog, so merges use the default message.
+  Follow-up: #9 (Guard on pushes to main, ruleset drift check, PR title check).
 
 ## 2026-12-16: P0-2b guard
 

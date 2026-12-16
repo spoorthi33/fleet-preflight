@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+
+import { assign } from "./assign";
+import type { Night } from "./night";
+import { at, deepFreeze, mission, night, plain, rain, truck, verdictOf } from "./night.fixture";
+
+/** M1 blocked on T1; T3 is busy until 21:45 at Northgate; T5 is not rain-cleared. */
+function tonight(): Night {
+  return night({
+    trucks: [
+      truck("T1", { passValidUntil: at("00:40") }),
+      truck("T2", { rainCleared: true }),
+      truck("T3", { rainCleared: true, passValidUntil: at("07:00") }),
+      truck("T5"),
+    ],
+    missions: [
+      mission("M1", "T1", "21:30", "01:15"),
+      mission("M3", "T3", "20:00", "21:45", { from: "Harbor", to: "Northgate" }),
+    ],
+    rain: [rain("A", "21:00", "03:00")],
+  });
+}
+
+function assigned(result: ReturnType<typeof assign>): Night {
+  if (!result.ok) {
+    throw new Error(result.reason);
+  }
+  return result.night;
+}
+
+describe("assign", () => {
+  it("moves and shifts the mission and records the previous truck", () => {
+    const after = assigned(assign(tonight(), "M1", "T3"));
+    expect(plain(after.missions.find((m) => m.id === "M1"))).toEqual(
+      plain(mission("M1", "T3", "22:15", "02:00")),
+    );
+    expect(after.reassignments).toEqual([{ missionId: "M1", previousTruckId: "T1" }]);
+    expect(verdictOf(after, "M1").status).toBe("reassigned");
+  });
+
+  it("returns a new night and leaves the input unchanged", () => {
+    const before = deepFreeze(tonight());
+    const snapshot = plain(before);
+    const after = assigned(assign(before, "M1", "T3"));
+    expect(after).not.toBe(before);
+    expect(plain(before)).toEqual(snapshot);
+  });
+
+  it("replaces an earlier record for the same mission", () => {
+    const once = assigned(assign(tonight(), "M1", "T3"));
+    const twice = assigned(assign(once, "M1", "T2"));
+    expect(twice.reassignments).toEqual([{ missionId: "M1", previousTruckId: "T3" }]);
+  });
+
+  it("works for any qualifying truck, not only the top 3", () => {
+    const base = tonight();
+    const crowded = night({
+      ...base,
+      trucks: [...base.trucks, ...["Ta", "Tb", "Tc"].map((id) => truck(id, { rainCleared: true }))],
+    });
+    expect(assign(crowded, "M1", "T3").ok).toBe(true);
+  });
+
+  it("refuses an unknown mission", () => {
+    expect(assign(tonight(), "M404", "T2")).toEqual({ ok: false, reason: "mission-unknown" });
+  });
+
+  it("refuses an unknown truck", () => {
+    expect(assign(tonight(), "M1", "T404")).toEqual({ ok: false, reason: "truck-unknown" });
+  });
+
+  it("refuses the mission's current truck", () => {
+    expect(assign(tonight(), "M1", "T1")).toEqual({ ok: false, reason: "same-truck" });
+  });
+
+  it("refuses a truck that does not qualify, with the reasons", () => {
+    expect(plain(assign(tonight(), "M1", "T5"))).toEqual(
+      plain({
+        ok: false,
+        reason: "not-qualified",
+        blocking: [
+          {
+            code: "rain-not-cleared",
+            corridor: "A",
+            rain: { start: at("21:00"), end: at("03:00") },
+          },
+        ],
+      }),
+    );
+  });
+});

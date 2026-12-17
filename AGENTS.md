@@ -93,8 +93,10 @@ Created in task P0-1. Keep this list true as scripts change.
 ## Gotchas
 
 - (Add each one the first time it bites.)
-- Safari doesn't ship Temporal yet. The web app needs a Temporal polyfill when it first uses
-  Temporal. Node 26 has Temporal built in, so `domain`, `sim` and tests don't.
+- Safari doesn't ship Temporal yet. `apps/web/src/main.tsx` loads `temporal-polyfill` only when
+  `Temporal` is missing, then imports the app. Domain and sim create Temporal values at module load,
+  so nothing may import them statically from `main.tsx`. Node 26 has Temporal built in, so
+  `domain`, `sim` and tests don't need it.
 - Claude Code can't read or write .env files (deny rule); the owner creates them. The rule matches
   every name starting with `.env`, and an allow rule can't override a deny, so a template, if we ever
   need one, is named `env.example` (no leading dot).

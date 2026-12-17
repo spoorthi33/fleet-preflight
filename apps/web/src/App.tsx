@@ -12,6 +12,7 @@ import {
 } from "./board/board-state";
 import { MissionTable } from "./ui/MissionTable";
 import { RefusedNotice } from "./ui/RefusedNotice";
+import { ThemeControl } from "./ui/ThemeControl";
 import { Timeline } from "./ui/Timeline";
 import { TopBar } from "./ui/TopBar";
 import { WhyPanel } from "./ui/WhyPanel";
@@ -45,7 +46,7 @@ export function App() {
         refusedCount={board.refused.length}
         rainOnCorridorA={state.rainOnCorridorA}
         onRainChange={(on) => setState((current) => setRain(current, on))}
-        themeControl={null}
+        themeControl={<ThemeControl />}
       />
 
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_24rem]">

@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Fleet Preflight</title>
+    <script>
+      // Sets the theme before first paint. Same key and rules as src/theme.ts.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("fleet-preflight-theme");
+        } catch (error) {}
+        var dark =
+          saved === "dark" ||
+          (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

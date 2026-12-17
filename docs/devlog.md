@@ -23,7 +23,9 @@ Newest first. What happened, what surprised me, what I'd do differently.
   with an example test that tries both orders. The same seed and a fresh one at 20,000 runs pass.
   Review then found the same order dependence in the next-mission check (two missions starting
   together). A fixed tie-break would still ignore one of them, so now every mission that starts at
-  that time must be reachable.
+  that time must be reachable. A new property shuffles a night's missions and trucks and checks
+  every answer is the same; it failed within 4 runs on the order of R3 reasons, so `missionsOn` now
+  returns a truck's missions in time order. All eight properties pass at 20,000 runs.
 - Checked with Playwright 1.66.0 (outside the repo) at 390 and 1440 px, light: no horizontal
   scroll, focus stays on the M-112 card after Assign, Show and Hide on Ready, the Network jump, the
   table unchanged at 1440, and no console errors.

@@ -201,7 +201,7 @@ describe("missionGroups", () => {
         const sorted = group.missions.toSorted(
           (a, b) =>
             Temporal.Instant.compare(a.mission.start, b.mission.start) ||
-            a.mission.id.localeCompare(b.mission.id),
+            (a.mission.id < b.mission.id ? -1 : a.mission.id > b.mission.id ? 1 : 0),
         );
         expect(group.missions).toEqual(sorted);
         expect(group.missions.every((view) => view.verdict.status === group.status)).toBe(true);

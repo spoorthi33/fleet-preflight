@@ -39,14 +39,22 @@ export function App() {
   const networkHeading = useRef<HTMLHeadingElement>(null);
   const viewSwitch = useRef<HTMLFieldSetElement>(null);
   const cardButtons = useRef(new Map<string, HTMLButtonElement>());
+  // Kept here, not in the cards, so it survives a switch to Network or a resize and back.
+  const [readyShown, setReadyShown] = useState(false);
   /** The last element focused in the board, to tell when it was removed while it had focus. */
   const lastFocused = useRef<Element | null>(null);
   const board = deriveBoard(state);
 
   // Crossing 1024px swaps the Why panel for the cards. If focus was in the part that went away,
-  // give it to the stand-in: the panel heading when widening, the open card when narrowing.
+  // give it to the stand-in: the panel heading when widening, the open card when narrowing, or else
+  // the chosen view's button, which is always there.
   const selectedId = state.selectedMissionId;
+  const wasWide = useRef(wide);
   useEffect(() => {
+    if (wasWide.current === wide) {
+      return;
+    }
+    wasWide.current = wide;
     const last = lastFocused.current;
     if (last === null || last.isConnected || document.activeElement !== document.body) {
       return;
@@ -55,6 +63,9 @@ export function App() {
       panelHeading.current?.focus();
     } else if (selectedId !== undefined) {
       cardButtons.current.get(selectedId)?.focus();
+    }
+    if (document.activeElement === document.body) {
+      viewSwitch.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
     }
   }, [wide, selectedId]);
 
@@ -132,6 +143,14 @@ export function App() {
         onFocus={(event) => {
           lastFocused.current = event.target;
         }}
+        onBlur={(event) => {
+          // Focus moved out of the board on purpose. A removed element blurs with no relatedTarget,
+          // and that is the case the effect above repairs, so keep it then.
+          const to = event.relatedTarget;
+          if (to !== null && !event.currentTarget.contains(to)) {
+            lastFocused.current = null;
+          }
+        }}
       >
         <main className="flex min-w-0 flex-col gap-3">
           <RefusedNotice refused={board.refused} />
@@ -164,6 +183,8 @@ export function App() {
             ) : (
               <MissionCards
                 board={board}
+                readyShown={readyShown}
+                onReadyShownChange={setReadyShown}
                 cardButtons={cardButtons}
                 onToggle={select}
                 onAssign={assignFromCard}

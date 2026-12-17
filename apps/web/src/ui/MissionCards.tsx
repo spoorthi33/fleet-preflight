@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from "react";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { flushSync } from "react-dom";
 
 import type { Board, MissionGroup, MissionView, PhoneList } from "../board/board-state";
@@ -11,6 +11,9 @@ import { needsTruck, WhyReasons, WhyTrucks } from "./WhyParts";
 
 interface MissionCardsProps {
   readonly board: Board;
+  /** Whether the dispatcher opened Ready. */
+  readonly readyShown: boolean;
+  readonly onReadyShownChange: (readyShown: boolean) => void;
   /** Each card's button by mission id, so focus can return to a card after it moves group. */
   readonly cardButtons: RefObject<Map<string, HTMLButtonElement>>;
   /** Opens a card, or closes every card with `undefined`. */
@@ -19,12 +22,18 @@ interface MissionCardsProps {
 }
 
 /** Below 1024px: the missions as cards, grouped by status. The open card is the selected mission. */
-export function MissionCards({ board, cardButtons, onToggle, onAssign }: MissionCardsProps) {
-  const [readyShown, setReadyShown] = useState(false);
+export function MissionCards({
+  board,
+  readyShown,
+  onReadyShownChange,
+  cardButtons,
+  onToggle,
+  onAssign,
+}: MissionCardsProps) {
   const apply = (next: PhoneList) => {
     // Render first, so the tapped card is where it will stay before it is scrolled to.
     flushSync(() => {
-      setReadyShown(next.readyShown);
+      onReadyShownChange(next.readyShown);
       onToggle(next.selectedMissionId);
     });
   };
@@ -85,7 +94,8 @@ function Group({ group, onToggleReady, renderCard }: GroupProps) {
           <button
             type="button"
             aria-expanded={!collapsed}
-            aria-controls={listId}
+            // Only point at the list while it is there.
+            aria-controls={collapsed ? undefined : listId}
             onClick={onToggleReady}
             className="flex min-h-11 w-full items-center gap-2 rounded border border-border bg-surface px-3 text-left"
           >
@@ -137,7 +147,7 @@ function MissionCard({ view, selected, buttonRef, onToggle, onAssign }: MissionC
         ref={buttonRef}
         type="button"
         aria-expanded={open}
-        aria-controls={detailsId}
+        aria-controls={open ? detailsId : undefined}
         data-mission={mission.id}
         onClick={onToggle}
         className="flex min-h-11 w-full min-w-0 flex-col gap-0.5 px-3 py-2 text-left text-sm"

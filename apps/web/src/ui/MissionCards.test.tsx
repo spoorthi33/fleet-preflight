@@ -10,6 +10,8 @@ function render(state: BoardState = initialBoardState()): string {
   return renderToStaticMarkup(
     <MissionCards
       board={deriveBoard(state)}
+      readyShown={false}
+      onReadyShownChange={() => {}}
       cardButtons={{ current: new Map() }}
       onToggle={() => {}}
       onAssign={() => {}}

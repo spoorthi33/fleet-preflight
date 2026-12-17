@@ -51,11 +51,8 @@ export function App() {
 
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <main className="flex min-w-0 flex-col gap-3">
-          <div
-            role="group"
-            aria-label="View"
-            className="hidden w-fit rounded border border-border bg-surface p-0.5 lg:flex"
-          >
+          <fieldset className="hidden w-fit rounded border border-border bg-surface p-0.5 lg:flex">
+            <legend className="sr-only">View</legend>
             {VIEWS.map((each) => (
               <button
                 key={each.view}
@@ -69,7 +66,7 @@ export function App() {
                 {each.label}
               </button>
             ))}
-          </div>
+          </fieldset>
 
           <RefusedNotice refused={board.refused} />
 

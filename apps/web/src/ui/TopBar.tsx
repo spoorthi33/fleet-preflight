@@ -43,9 +43,10 @@ export function TopBar({
           </li>
         ))}
       </ul>
-      <p role="status" className="sr-only">
+      {/* Implicitly role="status"; aria-live is spelled out for screen readers that miss it. */}
+      <output aria-live="polite" className="sr-only">
         {summarySentence(counts, refusedCount)}
-      </p>
+      </output>
 
       <div className="ml-auto flex flex-wrap items-center gap-4">
         <button

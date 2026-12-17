@@ -97,6 +97,9 @@ Created in task P0-1. Keep this list true as scripts change.
   `Temporal` is missing, then imports the app. Domain and sim create Temporal values at module load,
   so nothing may import them statically from `main.tsx`. Node 26 has Temporal built in, so
   `domain`, `sim` and tests don't need it.
+- `pnpm add` of a version newer than pnpm's release-age policy doesn't fail: it adds the version to
+  `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, which skips the check for it. After every
+  `pnpm add`, check that file is unchanged; if not, revert it and pin an older version.
 - Claude Code can't read or write .env files (deny rule); the owner creates them. The rule matches
   every name starting with `.env`, and an allow rule can't override a deny, so a template, if we ever
   need one, is named `env.example` (no leading dot).

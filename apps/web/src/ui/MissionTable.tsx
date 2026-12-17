@@ -78,7 +78,9 @@ export function MissionTable({ rows, selectedMissionId, onSelect }: MissionTable
                 <td className="px-3 py-2 whitespace-nowrap">
                   {mission.from} → {mission.to}
                 </td>
-                <td className="px-3 py-2 whitespace-nowrap">{formatWindow(mission)}</td>
+                <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                  {formatWindow(mission)}
+                </td>
                 <td className="px-3 py-2 text-muted">
                   {reason ?? (
                     <>

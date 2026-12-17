@@ -48,10 +48,33 @@ export function formatDuration(duration: Temporal.Duration): string {
   return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
 }
 
-/** "Thu 17 Dec, 18:00–06:00 UTC". */
-export function formatNight(span: TimeWindow): string {
-  const day = inUtc(span.start);
+/** "Thu 17 Dec". */
+function formatDay(instant: Temporal.Instant): string {
+  const day = inUtc(instant);
   const weekday = WEEKDAYS[day.dayOfWeek - 1] ?? "";
   const month = MONTHS[day.month - 1] ?? "";
-  return `${weekday} ${day.day} ${month}, ${formatWindow(span)} UTC`;
+  return `${weekday} ${day.day} ${month}`;
+}
+
+/**
+ * The night in the app bar: "Thu 17 Dec · 18:00–06:00 UTC · now 20:40", or without the hours,
+ * "Thu 17 Dec · now 20:40", where there is less room.
+ */
+export function formatNightLine(
+  span: TimeWindow,
+  now: Temporal.Instant,
+  { hours }: { readonly hours: boolean },
+): string {
+  const parts = [formatDay(span.start)];
+  if (hours) {
+    parts.push(`${formatWindow(span)} UTC`);
+  }
+  parts.push(`now ${formatTime(now)}`);
+  return parts.join(" · ");
+}
+
+/** "Fri 14:00", in UTC: for times that may fall outside the night, such as a pass running out. */
+export function formatDayTime(instant: Temporal.Instant): string {
+  const weekday = WEEKDAYS[inUtc(instant).dayOfWeek - 1] ?? "";
+  return `${weekday} ${formatTime(instant)}`;
 }

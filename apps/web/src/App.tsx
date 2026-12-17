@@ -1,5 +1,6 @@
 import { demoNightSpan } from "@fleet-preflight/sim";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import {
   addAssignment,
@@ -10,25 +11,32 @@ import {
   setRain,
   timelineRows,
 } from "./board/board-state";
+import { introSentence, introShort } from "./board/describe";
 import { timelineSpan } from "./board/timeline-scale";
+import { readIntroClosed, saveIntroClosed } from "./intro";
+import { browserStorage } from "./theme";
+import { IntroNote } from "./ui/IntroNote";
 import { MissionTable } from "./ui/MissionTable";
+import { NetworkView } from "./ui/NetworkView";
 import { RefusedNotice } from "./ui/RefusedNotice";
 import { ThemeControl } from "./ui/ThemeControl";
 import { Timeline } from "./ui/Timeline";
+import { Toolbar } from "./ui/Toolbar";
 import { TopBar } from "./ui/TopBar";
+import { useWide } from "./ui/useWide";
 import { WhyPanel } from "./ui/WhyPanel";
-
-type View = "timeline" | "list";
-
-const VIEWS: readonly { readonly view: View; readonly label: string }[] = [
-  { view: "timeline", label: "Timeline" },
-  { view: "list", label: "List" },
-];
+import type { View } from "./view";
+import { effectiveView } from "./view";
 
 export function App() {
   const [state, setState] = useState(initialBoardState);
   const [view, setView] = useState<View>("timeline");
+  const wide = useWide();
+  const shown = effectiveView(view, wide);
+  const [introClosed, setIntroClosed] = useState(() => readIntroClosed(browserStorage()));
   const panelHeading = useRef<HTMLHeadingElement>(null);
+  const networkHeading = useRef<HTMLHeadingElement>(null);
+  const viewSwitch = useRef<HTMLFieldSetElement>(null);
   const board = deriveBoard(state);
 
   const select = (missionId: string) => setState((current) => selectMission(current, missionId));
@@ -38,59 +46,77 @@ export function App() {
     panelHeading.current?.focus();
   };
 
+  const seeNetwork = () => {
+    // Render the network first, so its heading exists to take focus.
+    flushSync(() => setView("network"));
+    networkHeading.current?.focus();
+  };
+  const closeIntro = () => {
+    saveIntroClosed(browserStorage());
+    setIntroClosed(true);
+    // The note's close button is gone; the chosen view is the next thing to act on.
+    viewSwitch.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+  };
+
   return (
     <div className="min-h-screen">
       <TopBar
         span={demoNightSpan}
         now={board.night.now}
-        counts={board.counts}
-        refusedCount={board.refused.length}
         rainOnCorridorA={state.rainOnCorridorA}
         onRainChange={(on) => setState((current) => setRain(current, on))}
         themeControl={<ThemeControl />}
       />
 
-      <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <main className="flex min-w-0 flex-col gap-3">
-          <fieldset className="hidden w-fit rounded border border-border bg-surface p-0.5 lg:flex">
-            <legend className="sr-only">View</legend>
-            {VIEWS.map((each) => (
-              <button
-                key={each.view}
-                type="button"
-                aria-pressed={view === each.view}
-                onClick={() => setView(each.view)}
-                className={`min-h-8 rounded px-3 text-sm ${
-                  view === each.view ? "bg-accent font-medium text-surface" : "text-fg"
-                }`}
-              >
-                {each.label}
-              </button>
-            ))}
-          </fieldset>
+      <Toolbar
+        viewSwitchRef={viewSwitch}
+        wide={wide}
+        shown={shown}
+        onViewChange={setView}
+        counts={board.counts}
+        refusedCount={board.refused.length}
+        hasRain={board.night.rain.length > 0}
+      />
 
+      {!introClosed && (
+        <IntroNote
+          sentence={introSentence(board.night)}
+          short={introShort(board.night)}
+          showNetworkLink={shown !== "network"}
+          onSeeNetwork={seeNetwork}
+          onClose={closeIntro}
+        />
+      )}
+
+      <div className="grid gap-4 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <main className="flex min-w-0 flex-col gap-3">
           <RefusedNotice refused={board.refused} />
 
-          {view === "timeline" && (
-            <div className="hidden lg:block">
-              <Timeline
-                rows={timelineRows(board)}
-                rain={board.night.rain}
-                span={timelineSpan(demoNightSpan, board.night.missions)}
-                now={board.night.now}
-                selectedMissionId={state.selectedMissionId}
-                onSelect={select}
-              />
-            </div>
+          {shown === "timeline" && (
+            <Timeline
+              rows={timelineRows(board)}
+              rain={board.night.rain}
+              span={timelineSpan(demoNightSpan, board.night.missions)}
+              now={board.night.now}
+              selectedMissionId={state.selectedMissionId}
+              onSelect={select}
+            />
           )}
-          {/* Below 1024px the list is the only view. */}
-          <div className={view === "timeline" ? "lg:hidden" : ""}>
+          {shown === "network" && (
+            <NetworkView
+              board={board}
+              selectedMissionId={state.selectedMissionId}
+              onSelect={select}
+              headingRef={networkHeading}
+            />
+          )}
+          {shown === "list" && (
             <MissionTable
               rows={listRows(board)}
               selectedMissionId={state.selectedMissionId}
               onSelect={select}
             />
-          </div>
+          )}
         </main>
 
         <WhyPanel selected={board.selected} headingRef={panelHeading} onAssign={assignTruck} />

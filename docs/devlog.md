@@ -13,8 +13,8 @@ Newest first. What happened, what surprised me, what I'd do differently.
   5.1.2 compares Instants with `.equals` and Durations by ISO text, so `PT60M` is not `PT1H`. A test
   now pins that behaviour.
 - Bug caught by the tests: the time helper puts anything from 12:00 on the first day, so passes that
-  run out on Friday afternoon landed on Thursday and blocked most of the fleet. Pass times are now
-  explicitly on Friday.
+  run out on Friday afternoon landed on Thursday and blocked most of the fleet. Pass times now name
+  Friday, and `at()` parses with `Temporal.PlainTime` and throws for any time outside 18:00-06:00.
 
 ## 2026-12-16: P0-4 the rules
 

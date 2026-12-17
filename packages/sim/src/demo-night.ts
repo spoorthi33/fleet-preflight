@@ -12,21 +12,41 @@ import type {
   Truck,
 } from "@fleet-preflight/domain";
 
-/** "21:30" on the night of Thu 2026-12-17, UTC. Times before 12:00 fall on Fri 12-18. */
-function at(time: string): Temporal.Instant {
-  const day = time < "12:00" ? "18" : "17";
-  return Temporal.Instant.from(`2026-12-${day}T${time}:00Z`);
+const THURSDAY = Temporal.PlainDate.from("2026-12-17");
+const FRIDAY = THURSDAY.add({ days: 1 });
+const NIGHT_STARTS = Temporal.PlainTime.from("18:00");
+const NIGHT_ENDS = Temporal.PlainTime.from("06:00");
+
+function utc(date: Temporal.PlainDate, time: Temporal.PlainTime): Temporal.Instant {
+  return date.toZonedDateTime({ timeZone: "UTC", plainTime: time }).toInstant();
 }
 
-/** Every pass runs out on Fri 12-18, some of them after noon, so `at` can't place them. */
+/**
+ * "21:30" on the demo night, UTC: 18:00 to 23:59 on Thu 12-17, 00:00 to 06:00 on Fri 12-18.
+ * Throws for a time outside the night, which could only be put on the wrong day.
+ */
+export function at(time: string): Temporal.Instant {
+  const clock = Temporal.PlainTime.from(time);
+  const evening = Temporal.PlainTime.compare(clock, NIGHT_STARTS) >= 0;
+  if (!evening && Temporal.PlainTime.compare(clock, NIGHT_ENDS) > 0) {
+    throw new RangeError(`${time} is outside the demo night (18:00 to 06:00)`);
+  }
+  return utc(evening ? THURSDAY : FRIDAY, clock);
+}
+
+/** A time on Fri 12-18, UTC, for times that are not inside the night. */
+function onFriday(time: string): Temporal.Instant {
+  return utc(FRIDAY, Temporal.PlainTime.from(time));
+}
+
+/** Every pass runs out on Fri 12-18, some of them after the night ends. */
 function truck(
   id: string,
   rainCleared: boolean,
   passValidUntilFriday: string,
   startTerminal: Terminal,
 ): Truck {
-  const passValidUntil = Temporal.Instant.from(`2026-12-18T${passValidUntilFriday}:00Z`);
-  return { id, rainCleared, passValidUntil, startTerminal };
+  return { id, rainCleared, passValidUntil: onFriday(passValidUntilFriday), startTerminal };
 }
 
 function mission(

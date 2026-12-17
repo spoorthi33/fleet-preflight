@@ -5,5 +5,5 @@
     // Scripts run directly under Node, which strips types: no enums or parameter properties.
     "erasableSyntaxOnly": true
   },
-  "include": ["vitest.config.ts", "scripts/**/*.ts"]
+  "include": ["vitest.config.ts", "vitest.temporal-pin.ts", "scripts/**/*.ts"]
 }

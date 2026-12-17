@@ -2,7 +2,7 @@ import type { Night, Status, Suggestion } from "@fleet-preflight/domain";
 import { assign, evaluateMission, evaluateNight, suggestTrucks } from "@fleet-preflight/domain";
 import { describe, expect, it } from "vitest";
 
-import { demoNight } from "./demo-night";
+import { at, demoNight } from "./demo-night";
 
 const rainOn = demoNight({ rainOnCorridorA: true });
 const rainOff = demoNight({ rainOnCorridorA: false });
@@ -103,7 +103,7 @@ describe("demo night with rain on corridor A", () => {
       ),
     );
     expect(late?.truckId).toBe("T-010");
-    expect(late?.delay).toEqual(Temporal.Duration.from({ minutes: 60 }));
+    expect(late?.delay.total("minutes")).toBe(60);
   });
 
   it("ranks T-014 first for both M-106 and M-112", () => {
@@ -111,7 +111,7 @@ describe("demo night with rain on corridor A", () => {
     expect(suggestionsFor(rainOn, "M-112")[0]?.truckId).toBe("T-014");
   });
 
-  it("stops offering T-014 on time for M-106 once M-112 is assigned to it", () => {
+  it("offers T-014 for M-106 only 4 h 45 late once M-112 is assigned to it", () => {
     const assigned = assign(rainOn, "M-112", "T-014");
     if (!assigned.ok) {
       throw new Error(`assign refused: ${assigned.reason}`);
@@ -124,6 +124,11 @@ describe("demo night with rain on corridor A", () => {
       (suggestion) => suggestion.truckId === "T-014" && suggestion.delay.sign === 0,
     );
     expect(onTime).toEqual([]);
+
+    const t014 = suggestionsFor(after, "M-106").find(
+      (suggestion) => suggestion.truckId === "T-014",
+    );
+    expect(t014?.delay.total("minutes")).toBe(4 * 60 + 45);
   });
 });
 
@@ -201,10 +206,24 @@ describe.each([
 describe("demoNight", () => {
   it("runs 18:00 to 06:00 on Thu 2026-12-17 with now at 20:40 UTC", () => {
     expect(rainOn.now).toEqual(Temporal.Instant.from("2026-12-17T20:40:00Z"));
-    const starts = rainOn.missions.map((mission) => mission.start.toString()).toSorted();
-    const ends = rainOn.missions.map((mission) => mission.end.toString()).toSorted();
-    expect(starts[0]! >= "2026-12-17T18:00:00Z").toBe(true);
-    expect(ends.at(-1)! <= "2026-12-18T06:00:00Z").toBe(true);
+    const nightStarts = Temporal.Instant.from("2026-12-17T18:00:00Z");
+    const nightEnds = Temporal.Instant.from("2026-12-18T06:00:00Z");
+    const outside = rainOn.missions.filter(
+      (mission) =>
+        Temporal.Instant.compare(mission.start, nightStarts) < 0 ||
+        Temporal.Instant.compare(mission.end, nightEnds) > 0,
+    );
+    expect(outside.map((mission) => mission.id)).toEqual([]);
+  });
+
+  it("places night times on the right day and refuses times outside the night", () => {
+    expect(at("18:00")).toEqual(Temporal.Instant.from("2026-12-17T18:00:00Z"));
+    expect(at("23:59")).toEqual(Temporal.Instant.from("2026-12-17T23:59:00Z"));
+    expect(at("00:00")).toEqual(Temporal.Instant.from("2026-12-18T00:00:00Z"));
+    expect(at("06:00")).toEqual(Temporal.Instant.from("2026-12-18T06:00:00Z"));
+    expect(() => at("06:01")).toThrow(RangeError);
+    expect(() => at("14:00")).toThrow(RangeError);
+    expect(() => at("17:59")).toThrow(RangeError);
   });
 
   it("adds rain on corridor A from 21:00 to 03:00 only when asked", () => {

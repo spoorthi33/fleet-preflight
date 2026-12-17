@@ -117,6 +117,36 @@ describe("night properties", () => {
     );
   });
 
+  it("suggestions start no earlier than now, from where the truck really is", () => {
+    fc.assert(
+      fc.property(nightArbitrary, (generated) => {
+        for (const m of generated.missions) {
+          for (const suggestion of suggestionsFor(generated, m.id)) {
+            expect(
+              Temporal.Instant.compare(suggestion.start, generated.now),
+            ).toBeGreaterThanOrEqual(0);
+            const before = generated.missions
+              .filter(
+                (other) =>
+                  other.truckId === suggestion.truckId &&
+                  Temporal.Instant.compare(other.start, suggestion.start) <= 0,
+              )
+              .toSorted(
+                (a, b) =>
+                  Temporal.Instant.compare(a.start, b.start) ||
+                  Temporal.Instant.compare(a.end, b.end),
+              )
+              .at(-1);
+            const startTerminal = generated.trucks.find(
+              (t) => t.id === suggestion.truckId,
+            )?.startTerminal;
+            expect(suggestion.qualifies.location).toBe(before?.to ?? startTerminal);
+          }
+        }
+      }),
+    );
+  });
+
   it("suggestions: at most 3, sorted as ranked, never the current truck", () => {
     fc.assert(
       fc.property(nightArbitrary, (generated) => {

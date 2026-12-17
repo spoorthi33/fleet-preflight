@@ -101,10 +101,12 @@ it does not.
 
 For one mission, every other truck is tried in turn:
 
-1. **Where is it and when is it free?** Take the truck's last mission that starts at or before this
-   mission's start, even if it is still running then. The truck will be at that mission's `to` terminal
-   and free at its end + 30 minutes (TURNAROUND). With no such mission, the truck is at its start
-   terminal and free from `now`. Free time is never earlier than `now`.
+1. **Where is it and when is it free?** Take the truck's last mission that starts at or before the
+   moved start (step 3), even if it is still running then. The truck will be at that mission's `to`
+   terminal and free at its end + 30 minutes (TURNAROUND). With no such mission, the truck is at its
+   start terminal and free from `now`. Free time is never earlier than `now`. Moving the start can bring
+   in a mission the truck runs after the planned start, which changes where it is, so steps 1 to 3 repeat
+   until that mission stops changing. Start with the missions up to the planned start.
 2. **Reposition.** If that terminal is not the mission's `from`, add 45 minutes (REPOSITION).
 3. **Earliest start** is the later of the mission's start and the free time (plus any reposition). The
    **delay** is earliest start minus the mission's start, and the whole mission window moves by it.
@@ -133,6 +135,12 @@ repositions, whether it is rain-cleared, its pass time and pass margin.
 
 If `now` were 22:00 instead, T2 would be free from 22:00, so its delay would be 30 minutes (22:00 →
 01:45), not 0.
+
+**Repeating step 1.** With `now` at 23:00, truck T9 (rain-cleared, starts at Northgate) ran Northgate →
+Mesa 21:40 → 22:20. Looking only up to M1's planned 21:30 start, T9 seems to be at Northgate, free from
+23:00. But that moves the start to 23:00, and T9's 21:40 mission starts before then, so T9 is really at
+Mesa. It is free at 23:00 (22:20 + 30 is earlier than `now`), and with the 45 min reposition it can start
+at 23:45: delay 2 h 15 min.
 
 ## Assign
 

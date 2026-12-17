@@ -130,6 +130,22 @@ describe("suggestions", () => {
     }
   });
 
+  it("finds a truck's location from missions up to the moved start, not the planned start", () => {
+    // M1 was due at 21:30; now is 23:00. T9 ran Northgate -> Mesa 21:40-22:20, after the planned
+    // start, so it is at Mesa: free at 23:00, plus 45 min reposition.
+    const tonight = withCandidates({
+      now: at("23:00"),
+      trucks: [truck("T9", { rainCleared: true })],
+      missions: [mission("X", "T9", "21:40", "22:20", { from: "Northgate", to: "Mesa" })],
+    });
+    const t9 = suggestionFor(tonight, "T9");
+    expect(t9?.qualifies.location).toBe("Mesa");
+    expect(t9?.qualifies.repositioned).toBe(true);
+    expect(t9?.qualifies.freeAt.toString()).toBe(at("23:00").toString());
+    expect(t9?.start.toString()).toBe(at("23:45").toString());
+    expect(t9?.delay.total("minutes")).toBe(135);
+  });
+
   it("the delay shifts the whole window", () => {
     const t3 = suggestionFor(workedExample, "T3");
     expect(t3?.start.toString()).toBe(at("22:15").toString());

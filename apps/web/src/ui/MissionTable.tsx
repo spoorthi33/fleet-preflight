@@ -63,7 +63,7 @@ export function MissionTable({ rows, selectedMissionId, onSelect }: MissionTable
                 <td className="px-3 py-2 whitespace-nowrap">
                   <StatusBadge status={verdict.status} />
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-3 py-2 whitespace-nowrap">
                   {/* The button covers the whole row, so a click anywhere on it selects. */}
                   <button
                     type="button"
@@ -74,7 +74,7 @@ export function MissionTable({ rows, selectedMissionId, onSelect }: MissionTable
                     {mission.id}
                   </button>
                 </td>
-                <td className="px-3 py-2">{mission.truckId}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{mission.truckId}</td>
                 <td className="px-3 py-2 whitespace-nowrap">
                   {mission.from} → {mission.to}
                 </td>

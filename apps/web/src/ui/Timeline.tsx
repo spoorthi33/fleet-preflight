@@ -58,7 +58,7 @@ function MissionBar({
       title={label}
       onClick={() => onSelect(mission.id)}
       style={{ left: `${place.left}%`, width: `${place.width}%` }}
-      className={`absolute top-4 bottom-1.5 flex min-w-6 flex-col justify-center overflow-hidden rounded border px-2 text-left text-xs leading-tight ${classes.fill} ${classes.line} ${classes.text} ${
+      className={`absolute top-4 bottom-1.5 z-10 flex min-w-6 flex-col justify-center overflow-hidden rounded border px-2 text-left text-xs leading-tight ${classes.fill} ${classes.line} ${classes.text} ${
         selected ? "border-2 ring-2 ring-fg ring-offset-1 ring-offset-bg" : ""
       }`}
     >
@@ -88,10 +88,11 @@ export function Timeline({ rows, span, now, selectedMissionId, onSelect }: Timel
             aria-hidden="true"
             className="relative h-7 border-b border-border text-xs text-muted"
           >
-            {hours.map((hour) => (
+            {hours.map((hour, index) => (
               <span
                 key={hour.toString()}
-                className="absolute top-1.5 -translate-x-1/2"
+                // The last label ends at the edge instead of running past it.
+                className={`absolute top-1.5 ${index === hours.length - 1 ? "-translate-x-full pr-1" : "-translate-x-1/2"}`}
                 style={{ left: onRow(xPercent(hour, span)) }}
               >
                 {formatTime(hour)}

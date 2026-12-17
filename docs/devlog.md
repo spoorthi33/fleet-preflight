@@ -2,6 +2,20 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-17: P0-5 the demo night
+
+- Renamed the fictional terminals: Larkfield, Stonebridge, Willowmere, Pinecrest, Kettle Rock.
+- `packages/sim` now holds one hand-written night, `demoNight({ rainOnCorridorA })`, in place of the
+  `truckIds` placeholder. No statuses are stored: the tests run the domain rules and check the story.
+  With rain on corridor A, 4 missions are blocked, 2 at risk and 1 reassigned; without rain, only
+  M-112 is blocked, by its pass. Assigning M-112 to the idle T-014 makes T-014 late for M-106.
+- Surprise: the P0-4 note that `toEqual` sees every `Temporal.Instant` as equal was wrong. Vitest
+  5.1.2 compares Instants with `.equals` and Durations by ISO text, so `PT60M` is not `PT1H`. A test
+  now pins that behaviour.
+- Bug caught by the tests: the time helper puts anything from 12:00 on the first day, so passes that
+  run out on Friday afternoon landed on Thursday and blocked most of the fleet. Pass times are now
+  explicitly on Friday.
+
 ## 2026-12-16: P0-4 the rules
 
 - `packages/domain` now answers three questions about one night: each mission's status (blocked, at

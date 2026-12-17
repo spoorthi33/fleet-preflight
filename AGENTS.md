@@ -6,7 +6,8 @@ built to keep up on bad nights. All company names, trucks, routes and data are f
 ## Where things live
 
 - `packages/domain`: pure TypeScript rules (eligibility, state machines, reasons). No I/O.
-- `packages/sim`: seeded fleet simulator and storm scenarios.
+- `packages/sim`: the hand-written demo night the board shows (`demoNight({ rainOnCorridorA })`),
+  checked against the domain rules by its tests. The seeded simulator and storm scenarios come later.
 - `apps/web`: React app (dispatch board, recovery views).
 - `supabase/`: migrations (append-only), Edge Functions, pgTAP tests.
 - `docs/decisions/`: one ADR per decision someone could question.

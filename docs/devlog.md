@@ -2,6 +2,24 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-17: P0-8 phone view
+
+- Below 1024 px the List view is now cards grouped by status: Blocked, At risk, Reassigned, then
+  Ready collapsed to one row ("8 ready missions · Show"). Empty groups are left out. The grouping is
+  a pure function, `missionGroups`, tested in Node.
+- A card is a button with `aria-expanded`. Opening one selects that mission and shows the Why
+  panel's reasons and trucks in place. Those parts moved to `WhyParts.tsx`, so the panel and the
+  cards share one copy of the wording. Only the selected mission's card is open; tapping it again
+  closes it and clears the selection.
+- The separate Why panel isn't rendered below 1024 px. A mission picked in the Network view's fleet
+  table switches to List with its card open and focused.
+- Ready opens by itself while it holds the selected mission, so the open card is never hidden.
+- After Assign the mission moves to Reassigned and its card is rendered again in that group; focus
+  goes back to the card's button through a map of card buttons by mission id.
+- Checked with Playwright 1.66.0 (outside the repo) at 390 and 1440 px, light: no horizontal
+  scroll, focus stays on the M-112 card after Assign, Show and Hide on Ready, the Network jump, the
+  table unchanged at 1440, and no console errors.
+
 ## 2026-12-17: P0-7 explain the night
 
 - A first-time visitor now gets an intro note under the toolbar, counted from the night ("10

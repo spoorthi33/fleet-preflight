@@ -2,6 +2,41 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-16: P0-4 the rules
+
+- `packages/domain` now answers three questions about one night: each mission's status (blocked, at
+  risk, reassigned, ready), every reason for it, and up to 3 trucks that could take it. Pure
+  functions; `now` is passed in. The spec with worked examples is in `docs/rules.md`.
+- Reasons are a code plus facts, never sentences (ADR 0002).
+- A mission whose lane has no corridor, or whose truck is unknown, is blocked with a reason
+  (`lane-unknown`, `truck-unknown`), so bad data never shows as ready.
+- `assign` refuses with a reason rather than moving a mission onto a truck that breaks R1-R3 or can't
+  reach its next mission (`next-mission-unreachable`), and it accepts any qualifying truck, not only
+  the top 3.
+- Changed in plan review: a truck still on a mission when the blocked one starts is offered with a
+  delay (free at that mission's end + 30), not skipped. Free time is never before `now`, so a
+  suggestion never starts in the past; lanes work in both directions.
+- Surprise: `"types": []` in the domain tsconfig didn't hide Node. `vitest.config.ts` and the tests
+  import vitest, whose types load vite's, and those reference Node's (`/// <reference types="node">`).
+  Domain code now has its own tsconfig without tests (`process` is an error there), and
+  `tsconfig.test.json` checks the tests.
+- Surprise: Vitest's `toEqual` sees every `Temporal.Instant` as equal (no own enumerable
+  properties). Tests compare through JSON or `.toString()` instead.
+- The first random-night generator was almost all blocked: passes ran out too early and R3 fired
+  everywhere. I measured how often each reason came up across 1000 nights, then weighted corridor A and
+  later pass times. Rain-near is still rare (8 in 1000 nights) because risks are checked only when
+  nothing blocks; its boundaries are covered by example tests.
+- Code review found a real bug: a suggested truck's location came only from missions starting by
+  the planned start. Once `now` was past it, a mission the truck ran in between was ignored, so the
+  truck could be placed at the wrong terminal. Placement now repeats until the mission it follows
+  stops changing, and a property checks every suggestion's location. Run against the old code, that
+  property failed on the first try.
+- Also from review: suggestions and assign now check that the truck can reach its next mission
+  (TURNAROUND + REPOSITION when that mission starts at another terminal). Reassignments now keep the
+  original truck, start and end instead of the previous truck, so the board can show how far a mission
+  has moved, and moving it back clears it.
+- Follow-up: bias the random nights toward rain near missions (rain-near is about 8 in 1000).
+
 ## 2026-12-16: P0-2c protect main
 
 - Ruleset `protect-main` (id 29722770, no bypass actors) on the default branch: no deletion, no

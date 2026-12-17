@@ -1,6 +1,6 @@
-import type { TimeWindow } from "@fleet-preflight/domain";
+import type { RainWindow, TimeWindow } from "@fleet-preflight/domain";
 
-import type { MissionView, TruckRow } from "../board/board-state";
+import type { TimelineBar, TruckRow } from "../board/board-state";
 import { describeReassignment, statusLabel } from "../board/describe";
 import { formatTime, formatWindow } from "../board/format";
 import { placeOnTrack, wholeHours, xPercent } from "../board/timeline-scale";
@@ -11,6 +11,8 @@ const HEADER = "7rem";
 
 interface TimelineProps {
   readonly rows: readonly TruckRow[];
+  /** Every rain window tonight, drawn once in the header. */
+  readonly rain: readonly RainWindow[];
   readonly span: TimeWindow;
   readonly now: Temporal.Instant;
   readonly selectedMissionId: string | undefined;
@@ -22,13 +24,21 @@ function onRow(percent: number): string {
   return `calc(${HEADER} + (100% - ${HEADER}) * ${percent / 100})`;
 }
 
-function barLabel({ mission, verdict, reassignment }: MissionView): string {
+/** A width on the track, as a CSS length. */
+function trackWidth(percent: number): string {
+  return `calc((100% - ${HEADER}) * ${percent / 100})`;
+}
+
+function barLabel({ view: { mission, verdict, reassignment }, inRain }: TimelineBar): string {
   // Starts with the visible text, "M-112 Blocked", so speech input can name it (WCAG 2.5.3).
   const parts = [
     `${mission.id} ${statusLabel(verdict.status)}`,
     `${mission.from} to ${mission.to}`,
     formatWindow(mission),
   ];
+  if (inRain) {
+    parts.push("in rain");
+  }
   if (reassignment !== undefined) {
     parts.push(describeReassignment(reassignment, mission));
   }
@@ -36,20 +46,20 @@ function barLabel({ mission, verdict, reassignment }: MissionView): string {
 }
 
 function MissionBar({
-  view,
+  bar,
   span,
   selected,
   onSelect,
 }: {
-  view: MissionView;
+  bar: TimelineBar;
   span: TimeWindow;
   selected: boolean;
   onSelect: (missionId: string) => void;
 }) {
-  const { mission, verdict } = view;
+  const { mission, verdict } = bar.view;
   const place = placeOnTrack(mission, span);
   const classes = STATUS_CLASSES[verdict.status];
-  const label = barLabel(view);
+  const label = barLabel(bar);
   return (
     <button
       type="button"
@@ -58,7 +68,7 @@ function MissionBar({
       title={label}
       onClick={() => onSelect(mission.id)}
       style={{ left: `${place.left}%`, width: `${place.width}%` }}
-      className={`absolute top-4 bottom-1.5 z-10 flex min-w-6 flex-col justify-center overflow-hidden rounded border px-2 text-left text-xs leading-tight ${classes.fill} ${classes.line} ${classes.text} ${
+      className={`absolute top-4 bottom-1.5 z-10 flex min-w-6 flex-col justify-center overflow-hidden rounded border px-2 text-left text-xs leading-tight ${classes.fill} ${classes.line} ${classes.text} ${bar.inRain ? "rain-hatch" : ""} ${
         selected ? "border-2 ring-2 ring-fg ring-offset-1 ring-offset-bg" : ""
       }`}
     >
@@ -75,7 +85,7 @@ function MissionBar({
 }
 
 /** Missions as bars on one row per truck, 18:00 to 06:00 across. */
-export function Timeline({ rows, span, now, selectedMissionId, onSelect }: TimelineProps) {
+export function Timeline({ rows, rain, span, now, selectedMissionId, onSelect }: TimelineProps) {
   const hours = wholeHours(span);
   return (
     <section aria-labelledby="timeline-heading" className="rounded border border-border bg-surface">
@@ -99,6 +109,23 @@ export function Timeline({ rows, span, now, selectedMissionId, onSelect }: Timel
               </span>
             ))}
           </div>
+
+          {rain.map((window) => {
+            const place = placeOnTrack(window, span);
+            return (
+              <div
+                key={`${window.corridor}-${window.start.toString()}`}
+                className="relative h-6 border-b border-border"
+              >
+                <p
+                  className="absolute top-0.5 bottom-0.5 flex items-center overflow-hidden border-x border-dashed border-rain-edge bg-rain-band px-1.5 text-[0.6875rem] whitespace-nowrap text-fg"
+                  style={{ left: onRow(place.left), width: trackWidth(place.width) }}
+                >
+                  Rain · Corridor {window.corridor} {formatWindow(window)}
+                </p>
+              </div>
+            );
+          })}
 
           <ol>
             {rows.map((row) => (
@@ -124,26 +151,12 @@ export function Timeline({ rows, span, now, selectedMissionId, onSelect }: Timel
                       style={{ left: `${xPercent(hour, span)}%` }}
                     />
                   ))}
-                  {row.rain.map((rain) => {
-                    const place = placeOnTrack(rain, span);
-                    return (
-                      <span
-                        key={`${rain.corridor}-${rain.start.toString()}`}
-                        className="absolute top-0 bottom-0 border-x border-dashed border-rain-edge bg-rain-band"
-                        style={{ left: `${place.left}%`, width: `${place.width}%` }}
-                      >
-                        <span className="absolute top-0 left-1 text-[0.6875rem] whitespace-nowrap text-muted">
-                          Rain · Corridor {rain.corridor}
-                        </span>
-                      </span>
-                    );
-                  })}
-                  {row.missions.map((view) => (
+                  {row.bars.map((bar) => (
                     <MissionBar
-                      key={view.mission.id}
-                      view={view}
+                      key={bar.view.mission.id}
+                      bar={bar}
                       span={span}
-                      selected={view.mission.id === selectedMissionId}
+                      selected={bar.view.mission.id === selectedMissionId}
                       onSelect={onSelect}
                     />
                   ))}

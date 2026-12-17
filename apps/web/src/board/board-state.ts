@@ -5,14 +5,19 @@ import type {
   Assignment,
   Mission,
   Night,
-  RainWindow,
   Reassignment,
   Status,
   Suggestion,
   Truck,
   Verdict,
 } from "@fleet-preflight/domain";
-import { assign, corridorOf, evaluateNight, suggestTrucks } from "@fleet-preflight/domain";
+import {
+  assign,
+  corridorOf,
+  evaluateNight,
+  overlaps,
+  suggestTrucks,
+} from "@fleet-preflight/domain";
 import { demoNight } from "@fleet-preflight/sim";
 
 /** A dispatcher's request to move a mission to a truck. */
@@ -55,11 +60,17 @@ export interface Board {
     { readonly view: MissionView; readonly suggestions: readonly Suggestion[] } | undefined;
 }
 
-/** A truck's row on the timeline: its missions by start time, and the rain on their corridors. */
+/** A mission's bar on the timeline. */
+export interface TimelineBar {
+  readonly view: MissionView;
+  /** A rain window on the mission's corridor overlaps it, whatever truck runs it. */
+  readonly inRain: boolean;
+}
+
+/** A truck's row on the timeline: its missions by start time. */
 export interface TruckRow {
   readonly truck: Truck;
-  readonly missions: readonly MissionView[];
-  readonly rain: readonly RainWindow[];
+  readonly bars: readonly TimelineBar[];
 }
 
 /** Most urgent first. */
@@ -153,16 +164,18 @@ export function listRows(board: Board): readonly MissionView[] {
   return board.missions.toSorted(byUrgency);
 }
 
-/** One row per truck, in the night's order. */
+function isInRain(night: Night, mission: Mission): boolean {
+  const corridor = corridorOf(night, mission.from, mission.to);
+  return night.rain.some((window) => window.corridor === corridor && overlaps(window, mission));
+}
+
+/** One row per truck, in the night's order. Rain is drawn once in the header, not per row. */
 export function timelineRows(board: Board): readonly TruckRow[] {
-  return board.night.trucks.map((truck) => {
-    const missions = board.missions
+  return board.night.trucks.map((truck) => ({
+    truck,
+    bars: board.missions
       .filter((view) => view.mission.truckId === truck.id)
-      .toSorted((a, b) => Temporal.Instant.compare(a.mission.start, b.mission.start));
-    const corridors = new Set(
-      missions.map((view) => corridorOf(board.night, view.mission.from, view.mission.to)),
-    );
-    const rain = board.night.rain.filter((window) => corridors.has(window.corridor));
-    return { truck, missions, rain };
-  });
+      .toSorted((a, b) => Temporal.Instant.compare(a.mission.start, b.mission.start))
+      .map((view) => ({ view, inRain: isInRain(board.night, view.mission) })),
+  }));
 }

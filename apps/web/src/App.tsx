@@ -75,6 +75,7 @@ export function App() {
             <div className="hidden lg:block">
               <Timeline
                 rows={timelineRows(board)}
+                rain={board.night.rain}
                 span={timelineSpan(demoNightSpan, board.night.missions)}
                 now={board.night.now}
                 selectedMissionId={state.selectedMissionId}

@@ -170,16 +170,28 @@ describe("timelineRows", () => {
       demoNight({ rainOnCorridorA: true }).trucks.map((truck) => truck.id),
     );
     const t005 = rows.find((row) => row.truck.id === "T-005");
-    expect(t005?.missions.map((view) => view.mission.id)).toEqual(["M-101", "M-112"]);
+    expect(t005?.bars.map((bar) => bar.view.mission.id)).toEqual(["M-101", "M-112"]);
   });
 
-  it("shades rain only on rows with a corridor A mission, and only when it rains", () => {
-    const withRain = timelineRows(deriveBoard(initialBoardState()))
-      .filter((row) => row.rain.length > 0)
-      .map((row) => row.truck.id);
-    expect(withRain).toEqual(["T-001", "T-003", "T-004", "T-005"]);
+  it("marks only the corridor A bars that overlap the rain as in rain", () => {
+    const inRain = timelineRows(deriveBoard(initialBoardState()))
+      .flatMap((row) => row.bars)
+      .filter((bar) => bar.inRain)
+      .map((bar) => bar.view.mission.id)
+      .toSorted();
+    // Not M-101 (corridor A, ends 20:00), M-109 (corridor A, starts 03:15 as the rain stops),
+    // or M-121 (T-001 like M-106, but corridor C).
+    expect(inRain).toEqual(["M-106", "M-112", "M-116", "M-127"]);
+  });
 
+  it("keeps a bar in the rain when a rain-cleared truck takes it", () => {
+    const board = deriveBoard(addAssignment(initialBoardState(), "M-112", "T-014"));
+    const t014 = timelineRows(board).find((row) => row.truck.id === "T-014");
+    expect(t014?.bars.map((bar) => [bar.view.mission.id, bar.inRain])).toEqual([["M-112", true]]);
+  });
+
+  it("marks nothing when it doesn't rain", () => {
     const dry = timelineRows(deriveBoard(setRain(initialBoardState(), false)));
-    expect(dry.filter((row) => row.rain.length > 0)).toEqual([]);
+    expect(dry.flatMap((row) => row.bars).filter((bar) => bar.inRain)).toEqual([]);
   });
 });

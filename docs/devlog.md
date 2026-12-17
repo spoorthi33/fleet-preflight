@@ -12,6 +12,11 @@ Newest first. What happened, what surprised me, what I'd do differently.
   An assignment the night refuses (for example M-101 → T-004 once it rains) is shown under
   "Couldn't apply" and kept, so it applies again if the rain goes off.
 - All wording lives in `describe.ts`, one exhaustive switch per union (ADR 0002). Times are UTC.
+- Changed in review: rain falls on a corridor, not a truck, so it is no longer shaded across whole
+  truck rows (that put T-001's corridor C mission M-121 inside the rain). The rain window is drawn
+  once in the timeline header, and only the bars on that corridor that overlap it get a diagonal
+  hatch and "in rain" in their name. The hatch is the bar's text color at 15%; text on a stripe
+  stays at 5.74:1 or better in both themes.
 - Theme: System | Light | Dark radio group, decided in plan review over a single toggle button, so
   every option is visible and a click never looks like it did nothing.
 - Surprise: top-level `await` in `main.tsx` failed typecheck because a file with no imports or

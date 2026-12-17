@@ -54,10 +54,12 @@ export function TopBar({ span, now, rainOnCorridorA, onRainChange, themeControl 
           // the visible words are still in it, in order, for voice control.
           aria-label="Rain on Corridor A"
           onClick={() => onRainChange(!rainOnCorridorA)}
-          className={`flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full border px-2 text-[0.8125rem] sm:px-3 ${
+          // On: filled, knob right. Off: outlined, knob left. The same font weight both ways, so the
+          // pill keeps its width.
+          className={`flex h-8 items-center gap-1.5 rounded-full border px-2 text-[0.8125rem] font-medium sm:px-3 ${
             rainOnCorridorA
-              ? "border-accent bg-accent font-medium text-surface"
-              : "border-border text-fg hover:bg-surface-2"
+              ? "border-accent bg-accent text-surface"
+              : "border-muted bg-surface text-fg hover:bg-surface-2"
           }`}
         >
           <CloudRain aria-hidden="true" size={16} />
@@ -66,6 +68,18 @@ export function TopBar({ span, now, rainOnCorridorA, onRainChange, themeControl 
           </span>
           <span aria-hidden="true" className="hidden sm:inline lg:hidden">
             Rain · A
+          </span>
+          <span
+            aria-hidden="true"
+            className={`relative h-4 w-7 shrink-0 rounded-full border ${
+              rainOnCorridorA ? "border-surface bg-surface" : "border-muted bg-surface-2"
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 size-2.5 rounded-full motion-safe:transition-[left] ${
+                rainOnCorridorA ? "left-3.5 bg-accent" : "left-0.5 bg-muted"
+              }`}
+            />
           </span>
         </button>
         {themeControl}

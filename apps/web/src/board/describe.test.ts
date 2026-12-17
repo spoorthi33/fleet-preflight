@@ -10,6 +10,7 @@ import {
   describeReassignment,
   describeRefusal,
   introSentence,
+  introShort,
   ruleSentences,
   statusLabel,
   summarySentence,
@@ -337,6 +338,38 @@ describe("introSentence", () => {
     };
     // T-001 starts at Larkfield, already named by the lane.
     expect(introSentence(oneLane)).toContain("1 driverless truck, 2 terminals, 0 missions.");
+  });
+});
+
+describe("introShort", () => {
+  it("says the same as the full sentence in one short line", () => {
+    expect(introShort(demoNight({ rainOnCorridorA: true }))).toBe(
+      "Fictional fleet: 10 trucks · 5 terminals · 15 missions · Rain on A 21:00–03:00",
+    );
+    expect(introShort(demoNight({ rainOnCorridorA: false }))).toBe(
+      "Fictional fleet: 10 trucks · 5 terminals · 15 missions · No rain",
+    );
+  });
+
+  it("follows the night, like the full sentence", () => {
+    const night = demoNight({ rainOnCorridorA: true });
+    const changed: Night = {
+      ...night,
+      trucks: night.trucks.slice(0, 1),
+      missions: night.missions.slice(0, 1),
+      rain: [
+        ...night.rain,
+        {
+          corridor: "C",
+          start: instant("2026-12-18T01:00:00Z"),
+          end: instant("2026-12-18T02:30:00Z"),
+        },
+      ],
+    };
+    expect(introShort(changed)).toBe(
+      "Fictional fleet: 1 truck · 5 terminals · 1 mission · Rain on A 21:00–03:00, C 01:00–02:30",
+    );
+    expect(introSentence(changed)).toContain("1 driverless truck, 5 terminals, 1 mission.");
   });
 });
 

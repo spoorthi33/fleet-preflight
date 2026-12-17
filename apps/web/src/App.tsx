@@ -11,7 +11,7 @@ import {
   setRain,
   timelineRows,
 } from "./board/board-state";
-import { introSentence } from "./board/describe";
+import { introSentence, introShort } from "./board/describe";
 import { timelineSpan } from "./board/timeline-scale";
 import { readIntroClosed, saveIntroClosed } from "./intro";
 import { browserStorage } from "./theme";
@@ -81,6 +81,7 @@ export function App() {
       {!introClosed && (
         <IntroNote
           sentence={introSentence(board.night)}
+          short={introShort(board.night)}
           showNetworkLink={shown !== "network"}
           onSeeNetwork={seeNetwork}
           onClose={closeIntro}

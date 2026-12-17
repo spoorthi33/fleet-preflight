@@ -169,23 +169,55 @@ function joinAnd(parts: readonly string[]): string {
     : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`;
 }
 
+/** The facts both intro lines are built from, so the long and short forms can't disagree. */
+function introFacts(night: Night) {
+  return {
+    trucks: night.trucks.length,
+    terminals: terminalsOf(night).length,
+    missions: night.missions.length,
+    rain: night.rain,
+  };
+}
+
 /**
  * What a first-time visitor is looking at, from the night itself: "A fictional overnight fleet: 10
  * driverless trucks, 5 terminals, 15 missions. Rain is forecast on Corridor A 21:00–03:00."
  */
 export function introSentence(night: Night): string {
+  const facts = introFacts(night);
   const fleet = [
-    count(night.trucks.length, "driverless truck", "driverless trucks"),
-    count(terminalsOf(night).length, "terminal", "terminals"),
-    count(night.missions.length, "mission", "missions"),
+    count(facts.trucks, "driverless truck", "driverless trucks"),
+    count(facts.terminals, "terminal", "terminals"),
+    count(facts.missions, "mission", "missions"),
   ].join(", ");
   const rain =
-    night.rain.length === 0
+    facts.rain.length === 0
       ? "No rain is forecast tonight."
       : `Rain is forecast on ${joinAnd(
-          night.rain.map((window) => `Corridor ${window.corridor} ${formatWindow(window)}`),
+          facts.rain.map((window) => `Corridor ${window.corridor} ${formatWindow(window)}`),
         )}.`;
   return `A fictional overnight fleet: ${fleet}. ${rain}`;
+}
+
+/**
+ * The same facts in one short line, for screens below 1024px: "Fictional fleet: 10 trucks · 5
+ * terminals · 15 missions · Rain on A 21:00–03:00".
+ */
+export function introShort(night: Night): string {
+  const facts = introFacts(night);
+  const rain =
+    facts.rain.length === 0
+      ? "No rain"
+      : `Rain on ${facts.rain
+          .map((window) => `${window.corridor} ${formatWindow(window)}`)
+          .join(", ")}`;
+  const parts = [
+    count(facts.trucks, "truck", "trucks"),
+    count(facts.terminals, "terminal", "terminals"),
+    count(facts.missions, "mission", "missions"),
+    rain,
+  ];
+  return `Fictional fleet: ${parts.join(" · ")}`;
 }
 
 /** The planning margins the rules use. The page takes them from the domain, never its own copy. */

@@ -45,9 +45,9 @@ export function App() {
   const lastFocused = useRef<Element | null>(null);
   const board = deriveBoard(state);
 
-  // Crossing 1024px swaps the Why panel for the cards. If focus was in the part that went away,
-  // give it to the stand-in: the panel heading when widening, the open card when narrowing, or else
-  // the chosen view's button, which is always there.
+  // Crossing 1024px swaps the Why panel and table for the cards. If focus was in the part that went
+  // away, give it to the same mission in the new layout (its table row or card), else the panel
+  // heading or the open card, else the chosen view's button, which is always there.
   const selectedId = state.selectedMissionId;
   const wasWide = useRef(wide);
   useEffect(() => {
@@ -59,15 +59,29 @@ export function App() {
     if (last === null || last.isConnected || document.activeElement !== document.body) {
       return;
     }
-    if (wide) {
-      panelHeading.current?.focus();
-    } else if (selectedId !== undefined) {
-      cardButtons.current.get(selectedId)?.focus();
-    }
-    if (document.activeElement === document.body) {
-      viewSwitch.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
-    }
+    const focusedMission = last instanceof HTMLElement ? last.dataset["mission"] : undefined;
+    const candidates: (HTMLElement | null | undefined)[] = wide
+      ? [
+          focusedMission === undefined
+            ? undefined
+            : document.querySelector<HTMLElement>(
+                `main table [data-mission="${CSS.escape(focusedMission)}"]`,
+              ),
+          panelHeading.current,
+        ]
+      : [focusedMission, selectedId].map((id) =>
+          id === undefined ? undefined : cardButtons.current.get(id),
+        );
+    candidates.push(viewSwitch.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]'));
+    candidates.find((element) => element?.isConnected)?.focus();
   }, [wide, selectedId]);
+
+  // Ready opens by itself while it holds the open card. Once shown, it stays open until Hide, even
+  // when the selection leaves it another way (the rain switch, the network), so cards don't vanish.
+  // Set during render, React's way to adjust state from what is rendered.
+  if (board.selected?.view.verdict.status === "ready" && !readyShown) {
+    setReadyShown(true);
+  }
 
   const select = (missionId: string | undefined) =>
     setState((current) => selectMission(current, missionId));

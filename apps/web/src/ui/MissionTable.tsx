@@ -68,6 +68,7 @@ export function MissionTable({ rows, selectedMissionId, onSelect }: MissionTable
                   <button
                     type="button"
                     aria-pressed={selected}
+                    data-mission={mission.id}
                     onClick={() => onSelect(mission.id)}
                     className="min-h-6 font-semibold after:absolute after:inset-0 after:content-['']"
                   >

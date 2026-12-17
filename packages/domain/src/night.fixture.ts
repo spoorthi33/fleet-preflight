@@ -18,26 +18,26 @@ export function at(time: string): Temporal.Instant {
   return Temporal.Instant.from(`2026-12-${day}T${time}:00Z`);
 }
 
-/** Northgate <-> Harbor runs over corridor A, as on the board. */
+/** Larkfield <-> Stonebridge runs over corridor A, as on the board. */
 const LANES: readonly LaneCorridor[] = [
-  { from: "Northgate", to: "Harbor", corridor: "A" },
-  { from: "Harbor", to: "Ridgeway", corridor: "B" },
-  { from: "Northgate", to: "Mesa", corridor: "C" },
-  { from: "Northgate", to: "Ridgeway", corridor: "D" },
+  { from: "Larkfield", to: "Stonebridge", corridor: "A" },
+  { from: "Stonebridge", to: "Willowmere", corridor: "B" },
+  { from: "Larkfield", to: "Pinecrest", corridor: "C" },
+  { from: "Larkfield", to: "Willowmere", corridor: "D" },
 ];
 
-/** Not rain-cleared, pass valid until 08:00, starts at Northgate. */
+/** Not rain-cleared, pass valid until 08:00, starts at Larkfield. */
 export function truck(id: string, overrides: Partial<Truck> = {}): Truck {
   return {
     id,
     rainCleared: false,
     passValidUntil: at("08:00"),
-    startTerminal: "Northgate",
+    startTerminal: "Larkfield",
     ...overrides,
   };
 }
 
-/** Northgate -> Harbor (corridor A) unless overridden. */
+/** Larkfield -> Stonebridge (corridor A) unless overridden. */
 export function mission(
   id: string,
   truckId: string,
@@ -48,8 +48,8 @@ export function mission(
   return {
     id,
     truckId,
-    from: "Northgate",
-    to: "Harbor",
+    from: "Larkfield",
+    to: "Stonebridge",
     start: at(start),
     end: at(end),
     ...overrides,

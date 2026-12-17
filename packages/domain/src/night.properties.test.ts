@@ -139,7 +139,8 @@ describe("night properties", () => {
               .toSorted(
                 (a, b) =>
                   Temporal.Instant.compare(a.start, b.start) ||
-                  Temporal.Instant.compare(a.end, b.end),
+                  Temporal.Instant.compare(a.end, b.end) ||
+                  (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
               )
               .at(-1);
             const startTerminal = generated.trucks.find(

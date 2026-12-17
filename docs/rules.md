@@ -104,8 +104,9 @@ it does not.
 For one mission, every other truck is tried in turn:
 
 1. **Where is it and when is it free?** Take the truck's last mission that starts at or before the
-   moved start (step 3), even if it is still running then. The truck will be at that mission's `to`
-   terminal and free at its end + 30 minutes (TURNAROUND). With no such mission, the truck is at its
+   moved start (step 3), even if it is still running then. If several start together, take the one
+   that ends last; if they also end together, the highest mission id. The truck will be at that
+   mission's `to` terminal and free at its end + 30 minutes (TURNAROUND). With no such mission, the truck is at its
    start terminal and free from `now`. Free time is never earlier than `now`. Moving the start can bring
    in a mission the truck runs after the planned start, which changes where it is, so steps 1 to 3 repeat
    until that mission stops changing. Start with the missions up to the planned start.

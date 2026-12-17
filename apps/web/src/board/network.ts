@@ -20,18 +20,18 @@ export interface Point {
 }
 
 /** The map's drawing area, in SVG units. */
-export const MAP_SIZE = { width: 480, height: 300 } as const;
+export const MAP_SIZE = { width: 400, height: 280 } as const;
 
 /**
  * Where each terminal sits on the schematic map. Presentation only: the places are invented, so
  * this is not geography. A new terminal fails to compile until it has a place.
  */
 export const TERMINAL_POSITIONS: Readonly<Record<Terminal, Point>> = {
-  Larkfield: { x: 80, y: 50 },
-  Stonebridge: { x: 400, y: 50 },
-  Pinecrest: { x: 240, y: 150 },
-  Willowmere: { x: 80, y: 250 },
-  "Kettle Rock": { x: 400, y: 250 },
+  Larkfield: { x: 70, y: 50 },
+  Stonebridge: { x: 330, y: 50 },
+  Pinecrest: { x: 200, y: 140 },
+  Willowmere: { x: 70, y: 230 },
+  "Kettle Rock": { x: 330, y: 230 },
 };
 
 /** One lane on the map. */
@@ -48,7 +48,9 @@ export interface NetworkLane {
 /** One corridor in the corridors table. */
 export interface CorridorRow {
   readonly corridor: Corridor;
-  readonly lanes: readonly LaneCorridor[];
+  /** Its lanes, each with its own count, as drawn on the map. */
+  readonly lanes: readonly NetworkLane[];
+  /** Tonight's missions on the corridor, over all its lanes. */
   readonly missions: number;
   readonly rain: readonly RainWindow[];
 }
@@ -100,9 +102,10 @@ export function networkLanes(night: Night): readonly NetworkLane[] {
 /** One row per corridor in the lanes, A to E. */
 export function corridorRows(night: Night): readonly CorridorRow[] {
   const corridors = [...new Set(night.lanes.map((lane) => lane.corridor))].toSorted();
+  const lanes = networkLanes(night);
   return corridors.map((corridor) => ({
     corridor,
-    lanes: night.lanes.filter((lane) => lane.corridor === corridor),
+    lanes: lanes.filter((each) => each.lane.corridor === corridor),
     missions: night.missions.filter(
       (mission) => corridorOf(night, mission.from, mission.to) === corridor,
     ).length,

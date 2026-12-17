@@ -101,7 +101,14 @@ export function App() {
               onSelect={select}
             />
           )}
-          {shown === "network" && <NetworkView headingRef={networkHeading} />}
+          {shown === "network" && (
+            <NetworkView
+              board={board}
+              selectedMissionId={state.selectedMissionId}
+              onSelect={select}
+              headingRef={networkHeading}
+            />
+          )}
           {shown === "list" && (
             <MissionTable
               rows={listRows(board)}

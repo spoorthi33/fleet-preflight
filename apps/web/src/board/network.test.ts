@@ -81,6 +81,14 @@ describe("corridorRows", () => {
     }
   });
 
+  it("gives each lane its own count, as on the map", () => {
+    const d = corridorRows(rainy).find((row) => row.corridor === "D");
+    expect(d?.lanes.map((each) => `${each.lane.from}-${each.lane.to} ${each.missions}`)).toEqual([
+      "Kettle Rock-Pinecrest 2",
+      "Kettle Rock-Willowmere 1",
+    ]);
+  });
+
   it("carries the rain forecast for its corridor", () => {
     expect(corridorRows(rainy).map((row) => row.rain.length)).toEqual([1, 0, 0, 0, 0]);
     expect(corridorRows(dry).every((row) => row.rain.length === 0)).toBe(true);

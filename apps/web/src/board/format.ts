@@ -72,3 +72,9 @@ export function formatNightLine(
   parts.push(`now ${formatTime(now)}`);
   return parts.join(" · ");
 }
+
+/** "Fri 14:00", in UTC: for times that may fall outside the night, such as a pass running out. */
+export function formatDayTime(instant: Temporal.Instant): string {
+  const weekday = WEEKDAYS[inUtc(instant).dayOfWeek - 1] ?? "";
+  return `${weekday} ${formatTime(instant)}`;
+}

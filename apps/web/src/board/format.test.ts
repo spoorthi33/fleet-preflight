@@ -1,7 +1,7 @@
 import { demoNightSpan } from "@fleet-preflight/sim";
 import { describe, expect, it } from "vitest";
 
-import { formatDuration, formatNightLine, formatTime, formatWindow } from "./format";
+import { formatDayTime, formatDuration, formatNightLine, formatTime, formatWindow } from "./format";
 
 const instant = (iso: string) => Temporal.Instant.from(iso);
 const minutes = (value: number) => Temporal.Duration.from({ minutes: value });
@@ -55,5 +55,12 @@ describe("formatWindow and formatNightLine", () => {
 
   it("leaves the hours out on narrow screens", () => {
     expect(formatNightLine(demoNightSpan, now, { hours: false })).toBe("Thu 17 Dec · now 20:40");
+  });
+});
+
+describe("formatDayTime", () => {
+  it("adds the weekday, so a time after the night isn't read as the evening before", () => {
+    expect(formatDayTime(instant("2026-12-18T14:00:00Z"))).toBe("Fri 14:00");
+    expect(formatDayTime(instant("2026-12-17T23:30:00Z"))).toBe("Thu 23:30");
   });
 });

@@ -21,8 +21,9 @@ Newest first. What happened, what surprised me, what I'd do differently.
   the same start and end, the suggestion's location depended on the order the night listed them
   in. The rule now breaks that tie by the higher mission id (`docs/rules.md`, suggestions step 1),
   with an example test that tries both orders. The same seed and a fresh one at 20,000 runs pass.
-  Review then found the same order dependence in picking the next mission (two starting together),
-  fixed the same way: start, then end, then id.
+  Review then found the same order dependence in the next-mission check (two missions starting
+  together). A fixed tie-break would still ignore one of them, so now every mission that starts at
+  that time must be reachable.
 - Checked with Playwright 1.66.0 (outside the repo) at 390 and 1440 px, light: no horizontal
   scroll, focus stays on the M-112 card after Assign, Show and Hide on Ready, the Network jump, the
   table unchanged at 1440, and no console errors.

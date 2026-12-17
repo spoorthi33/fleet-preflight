@@ -118,11 +118,10 @@ For one mission, every other truck is tried in turn:
    has already passed, the delay is greater than 0.
 4. **Check.** The truck is skipped if the moved window breaks R1, R2 or R3 on that truck. R3 also covers
    its next mission; the truck's other missions are never moved. The truck is also skipped if it could
-   not reach its next mission (`next-mission-unreachable`). The next mission is the first to start at
-   or after the moved start; on a tie, the one that ends first, then the mission id that comes first in
-   character order. When it starts at a different terminal from this mission's `to`, it must start at
-   least 30 + 45 minutes (TURNAROUND + REPOSITION) after this mission ends. At-risk reasons don't skip
-   a truck; they are returned with the suggestion.
+   not reach its next mission (`next-mission-unreachable`): the first to start at or after the moved
+   start, or every one of them if several start together. When one starts at a different terminal
+   from this mission's `to`, it must start at least 30 + 45 minutes (TURNAROUND + REPOSITION) after
+   this mission ends. At-risk reasons don't skip a truck; they are returned with the suggestion.
 
 Suggestions and assign check that the truck can make it on both sides: step 2 adds the reposition before
 the mission, and step 4 checks the way to the next one. They do this because they create new plans.

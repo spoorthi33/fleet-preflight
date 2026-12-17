@@ -82,6 +82,9 @@ const TO_ANOTHER_TERMINAL = TURNAROUND.add(REPOSITION);
  * The other side of a new plan: the truck's next mission after the moved window must be reachable.
  * From the terminal where this mission ends, that needs TURNAROUND; from another terminal,
  * TURNAROUND + REPOSITION. Planned missions are not checked this way (R3 looks only at time).
+ *
+ * If several missions start together at that next time, every one is checked, in time order: the
+ * truck must be able to reach whichever it runs, and the answer can't depend on the night's order.
  */
 export function nextMissionBlocking(
   night: Night,
@@ -89,28 +92,31 @@ export function nextMissionBlocking(
   truckId: string,
   window: TimeWindow,
 ): BlockingReason[] {
-  let next: Mission | undefined;
-  for (const other of missionsOn(night, truckId)) {
-    if (other.id === mission.id || Temporal.Instant.compare(other.start, window.start) < 0) {
-      continue;
-    }
-    if (next === undefined || compareMissions(other, next) < 0) {
-      next = other;
-    }
-  }
-  if (next === undefined || next.from === mission.to) {
-    return [];
-  }
-  const gap = gapBetween(window, next);
-  return isShorterThan(gap, TO_ANOTHER_TERMINAL)
-    ? [
-        {
-          code: "next-mission-unreachable",
-          nextMissionId: next.id,
-          from: mission.to,
-          to: next.from,
-          gap,
-        },
-      ]
-    : [];
+  const later = missionsOn(night, truckId).filter(
+    (other) => other.id !== mission.id && Temporal.Instant.compare(other.start, window.start) >= 0,
+  );
+  const first = later.reduce<Temporal.Instant | undefined>(
+    (earliest, other) =>
+      earliest === undefined || Temporal.Instant.compare(other.start, earliest) < 0
+        ? other.start
+        : earliest,
+    undefined,
+  );
+  return later
+    .filter((next) => first !== undefined && next.start.equals(first) && next.from !== mission.to)
+    .toSorted(compareMissions)
+    .flatMap((next): BlockingReason[] => {
+      const gap = gapBetween(window, next);
+      return isShorterThan(gap, TO_ANOTHER_TERMINAL)
+        ? [
+            {
+              code: "next-mission-unreachable",
+              nextMissionId: next.id,
+              from: mission.to,
+              to: next.from,
+              gap,
+            },
+          ]
+        : [];
+    });
 }

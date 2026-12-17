@@ -207,9 +207,9 @@ describe("suggestions", () => {
     expect(suggestionFor(tonight, "T6")).toBeUndefined();
   });
 
-  it("picks the next mission on a tied start by end, then id, whatever order the night lists them in", () => {
+  it("checks every next mission that starts at the same time, whatever order the night lists them in", () => {
     // M1 ends at Stonebridge at 01:15. MA leaves Stonebridge at 02:00 (45 min, enough turnaround);
-    // MB leaves Willowmere at 02:00 (needs 75 min). MA comes first by id, so T7 can take M1.
+    // MB leaves Willowmere at 02:00 (needs 75 min). T7 can't reach MB, so it can't take M1.
     const ma = mission("MA", "T7", "02:00", "03:00", { from: "Stonebridge", to: "Larkfield" });
     const mb = mission("MB", "T7", "02:00", "03:00", { from: "Willowmere", to: "Larkfield" });
     for (const missions of [
@@ -217,7 +217,7 @@ describe("suggestions", () => {
       [mb, ma],
     ]) {
       const tonight = withCandidates({ trucks: [truck("T7", { rainCleared: true })], missions });
-      expect(suggestionFor(tonight, "T7")?.truckId).toBe("T7");
+      expect(suggestionFor(tonight, "T7")).toBeUndefined();
     }
   });
 

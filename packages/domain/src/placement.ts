@@ -14,8 +14,11 @@ interface Placement {
   readonly repositioned: boolean;
 }
 
-/** Later start, then later end, then higher id: which of two missions counts as last. */
-function compareForLast(a: Mission, b: Mission): number {
+/**
+ * Missions on one truck in time order: start, then end, then id (character order). Picking the last
+ * or the next by this order means the answer never depends on how the night lists its missions.
+ */
+function compareMissions(a: Mission, b: Mission): number {
   return (
     Temporal.Instant.compare(a.start, b.start) ||
     Temporal.Instant.compare(a.end, b.end) ||
@@ -23,11 +26,7 @@ function compareForLast(a: Mission, b: Mission): number {
   );
 }
 
-/**
- * The truck's last mission, other than this one, that starts at or before `by`, even if still
- * running. Ties on start and end go to the higher id, so the answer never depends on the order
- * the night lists its missions in.
- */
+/** The truck's last mission, other than this one, that starts at or before `by`, even if still running. */
 function lastStartedBy(
   night: Night,
   truckId: string,
@@ -39,7 +38,7 @@ function lastStartedBy(
     if (other.id === mission.id || Temporal.Instant.compare(other.start, by) > 0) {
       continue;
     }
-    if (last === undefined || compareForLast(other, last) > 0) {
+    if (last === undefined || compareMissions(other, last) > 0) {
       last = other;
     }
   }
@@ -95,7 +94,7 @@ export function nextMissionBlocking(
     if (other.id === mission.id || Temporal.Instant.compare(other.start, window.start) < 0) {
       continue;
     }
-    if (next === undefined || Temporal.Instant.compare(other.start, next.start) < 0) {
+    if (next === undefined || compareMissions(other, next) < 0) {
       next = other;
     }
   }

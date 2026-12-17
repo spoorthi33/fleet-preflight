@@ -105,11 +105,12 @@ For one mission, every other truck is tried in turn:
 
 1. **Where is it and when is it free?** Take the truck's last mission that starts at or before the
    moved start (step 3), even if it is still running then. If several start together, take the one
-   that ends last; if they also end together, the highest mission id. The truck will be at that
-   mission's `to` terminal and free at its end + 30 minutes (TURNAROUND). With no such mission, the truck is at its
-   start terminal and free from `now`. Free time is never earlier than `now`. Moving the start can bring
-   in a mission the truck runs after the planned start, which changes where it is, so steps 1 to 3 repeat
-   until that mission stops changing. Start with the missions up to the planned start.
+   that ends last; if they also end together, the mission id that comes last in character order
+   ("M-99" after "M-100"). The truck will be at that mission's `to` terminal and free at its end + 30
+   minutes (TURNAROUND). With no such mission, the truck is at its start terminal and free from
+   `now`. Free time is never earlier than `now`. Moving the start can bring in a mission the truck
+   runs after the planned start, which changes where it is, so steps 1 to 3 repeat until that
+   mission stops changing. Start with the missions up to the planned start.
 2. **Reposition.** If that terminal is not the mission's `from`, add 45 minutes (REPOSITION).
 3. **Earliest start** is the later of the mission's start and the free time (plus any reposition). The
    **delay** is earliest start minus the mission's start, and the whole mission window moves by it.
@@ -117,9 +118,11 @@ For one mission, every other truck is tried in turn:
    has already passed, the delay is greater than 0.
 4. **Check.** The truck is skipped if the moved window breaks R1, R2 or R3 on that truck. R3 also covers
    its next mission; the truck's other missions are never moved. The truck is also skipped if it could
-   not reach its next mission (`next-mission-unreachable`): when that mission starts at a different
-   terminal from this mission's `to`, it must start at least 30 + 45 minutes (TURNAROUND + REPOSITION)
-   after this mission ends. At-risk reasons don't skip a truck; they are returned with the suggestion.
+   not reach its next mission (`next-mission-unreachable`). The next mission is the first to start at
+   or after the moved start; on a tie, the one that ends first, then the mission id that comes first in
+   character order. When it starts at a different terminal from this mission's `to`, it must start at
+   least 30 + 45 minutes (TURNAROUND + REPOSITION) after this mission ends. At-risk reasons don't skip
+   a truck; they are returned with the suggestion.
 
 Suggestions and assign check that the truck can make it on both sides: step 2 adds the reposition before
 the mission, and step 4 checks the way to the next one. They do this because they create new plans.

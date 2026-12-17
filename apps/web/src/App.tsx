@@ -53,6 +53,18 @@ export function App() {
     flushSync(() => setState((current) => addAssignment(current, missionId, truckId)));
     cardButtons.current.get(missionId)?.focus();
   };
+  // Below 1024px there's no Why panel: a mission picked in the network opens as a card in the list.
+  const selectFromNetwork = (missionId: string) => {
+    if (wide) {
+      select(missionId);
+      return;
+    }
+    flushSync(() => {
+      select(missionId);
+      setView("list");
+    });
+    cardButtons.current.get(missionId)?.focus();
+  };
 
   const seeNetwork = () => {
     // Render the network first, so its heading exists to take focus.
@@ -114,7 +126,7 @@ export function App() {
             <NetworkView
               board={board}
               selectedMissionId={state.selectedMissionId}
-              onSelect={select}
+              onSelect={selectFromNetwork}
               headingRef={networkHeading}
             />
           )}

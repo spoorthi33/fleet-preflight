@@ -92,7 +92,11 @@ export function WhyPanel({ selected, headingRef, onAssign }: WhyPanelProps) {
                   {suggestion.risks.length > 0 && (
                     <ul className="flex flex-col gap-1">
                       {suggestion.risks.map((risk) => (
-                        <li key={risk.code} className="flex items-start gap-1.5 text-risk-text">
+                        <li
+                          // One rain-near risk per rain window, so the code alone can repeat.
+                          key={JSON.stringify(risk)}
+                          className="flex items-start gap-1.5 text-risk-text"
+                        >
                           <span className="mt-1">
                             <StatusShape status="at-risk" size={10} />
                           </span>

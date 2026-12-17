@@ -23,11 +23,11 @@ function onRow(percent: number): string {
 }
 
 function barLabel({ mission, verdict, reassignment }: MissionView): string {
+  // Starts with the visible text, "M-112 Blocked", so speech input can name it (WCAG 2.5.3).
   const parts = [
-    mission.id,
+    `${mission.id} ${statusLabel(verdict.status)}`,
     `${mission.from} to ${mission.to}`,
     formatWindow(mission),
-    statusLabel(verdict.status),
   ];
   if (reassignment !== undefined) {
     parts.push(describeReassignment(reassignment, mission));

@@ -1,9 +1,10 @@
 import { demoNightSpan } from "@fleet-preflight/sim";
 import { describe, expect, it } from "vitest";
 
-import { placeOnTrack, wholeHours, xPercent } from "./timeline-scale";
+import { placeOnTrack, timelineSpan, wholeHours, xPercent } from "./timeline-scale";
 
 const instant = (iso: string) => Temporal.Instant.from(iso);
+const between = (start: string, end: string) => ({ start: instant(start), end: instant(end) });
 
 describe("xPercent over 18:00-06:00", () => {
   it.each([
@@ -61,5 +62,31 @@ describe("wholeHours", () => {
       "2026-12-17T19:00:00Z",
       "2026-12-17T20:00:00Z",
     ]);
+  });
+});
+
+describe("timelineSpan", () => {
+  it("is the night when every mission fits inside it", () => {
+    const span = timelineSpan(demoNightSpan, [
+      between("2026-12-18T03:15:00Z", "2026-12-18T05:45:00Z"),
+    ]);
+    expect(span).toEqual(demoNightSpan);
+  });
+
+  it("grows to whole hours so a mission moved past 06:00 is drawn in full", () => {
+    const moved = between("2026-12-18T04:30:00Z", "2026-12-18T07:00:00Z");
+    const span = timelineSpan(demoNightSpan, [moved]);
+    expect(span.end).toEqual(instant("2026-12-18T07:00:00Z"));
+    const place = placeOnTrack(moved, span);
+    expect(place.left + place.width).toBe(100);
+    expect(place.width).toBeCloseTo((150 / 780) * 100);
+  });
+
+  it("rounds out to the hour on both sides", () => {
+    const span = timelineSpan(demoNightSpan, [
+      between("2026-12-17T17:20:00Z", "2026-12-17T19:00:00Z"),
+      between("2026-12-18T05:00:00Z", "2026-12-18T06:10:00Z"),
+    ]);
+    expect(span).toEqual(between("2026-12-17T17:00:00Z", "2026-12-18T07:00:00Z"));
   });
 });

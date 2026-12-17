@@ -34,3 +34,24 @@ export function wholeHours(span: TimeWindow): readonly Temporal.Instant[] {
   }
   return hours;
 }
+
+/**
+ * The night, widened to whole hours when a mission runs outside it (Assign can move one past the
+ * end), so every bar is drawn in full.
+ */
+export function timelineSpan(night: TimeWindow, missions: readonly TimeWindow[]): TimeWindow {
+  let start = night.start;
+  let end = night.end;
+  for (const mission of missions) {
+    if (Temporal.Instant.compare(mission.start, start) < 0) {
+      start = mission.start;
+    }
+    if (Temporal.Instant.compare(mission.end, end) > 0) {
+      end = mission.end;
+    }
+  }
+  return {
+    start: start.round({ smallestUnit: "hour", roundingMode: "floor" }),
+    end: end.round({ smallestUnit: "hour", roundingMode: "ceil" }),
+  };
+}

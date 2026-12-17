@@ -10,6 +10,7 @@ import {
   setRain,
   timelineRows,
 } from "./board/board-state";
+import { timelineSpan } from "./board/timeline-scale";
 import { MissionTable } from "./ui/MissionTable";
 import { RefusedNotice } from "./ui/RefusedNotice";
 import { ThemeControl } from "./ui/ThemeControl";
@@ -74,7 +75,7 @@ export function App() {
             <div className="hidden lg:block">
               <Timeline
                 rows={timelineRows(board)}
-                span={demoNightSpan}
+                span={timelineSpan(demoNightSpan, board.night.missions)}
                 now={board.night.now}
                 selectedMissionId={state.selectedMissionId}
                 onSelect={select}

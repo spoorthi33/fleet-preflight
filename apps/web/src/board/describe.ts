@@ -57,9 +57,15 @@ export function describeReason(
     }
     case "next-mission-unreachable": {
       const leaves = `${reason.nextMissionId} leaves ${reason.to}`;
-      return reason.gap.sign < 0
-        ? `${truckId} can't reach ${reason.nextMissionId} in time: it would still be on this mission when ${leaves}.`
-        : `${truckId} can't reach ${reason.nextMissionId} in time: it ends at ${reason.from} ${formatDuration(reason.gap)} before ${leaves}, and needs ${formatDuration(TURNAROUND.add(REPOSITION))}.`;
+      const cannot = `${truckId} can't reach ${reason.nextMissionId} in time:`;
+      const needs = `and needs ${formatDuration(TURNAROUND.add(REPOSITION))}.`;
+      if (reason.gap.sign < 0) {
+        return `${cannot} it would still be on this mission when ${leaves}.`;
+      }
+      if (reason.gap.sign === 0) {
+        return `${cannot} it ends at ${reason.from} just as ${leaves}, ${needs}`;
+      }
+      return `${cannot} it ends at ${reason.from} ${formatDuration(reason.gap)} before ${leaves}, ${needs}`;
     }
     case "lane-unknown":
       return `No corridor is known for ${reason.from}–${reason.to}, so the weather can't be checked.`;

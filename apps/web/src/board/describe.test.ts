@@ -59,6 +59,17 @@ describe("describeReason", () => {
       "T-005 can't reach M-123 in time: it ends at Stonebridge 45 min before M-123 leaves Willowmere, and needs 1 h 15 min.",
     ],
     [
+      "next-mission-unreachable, touching",
+      {
+        code: "next-mission-unreachable",
+        nextMissionId: "M-123",
+        from: "Stonebridge",
+        to: "Willowmere",
+        gap: minutes(0),
+      },
+      "T-005 can't reach M-123 in time: it ends at Stonebridge just as M-123 leaves Willowmere, and needs 1 h 15 min.",
+    ],
+    [
       "next-mission-unreachable, overlapping",
       {
         code: "next-mission-unreachable",

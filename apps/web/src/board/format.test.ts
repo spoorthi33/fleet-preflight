@@ -1,7 +1,7 @@
 import { demoNightSpan } from "@fleet-preflight/sim";
 import { describe, expect, it } from "vitest";
 
-import { formatDuration, formatNight, formatTime, formatWindow } from "./format";
+import { formatDuration, formatNightLine, formatTime, formatWindow } from "./format";
 
 const instant = (iso: string) => Temporal.Instant.from(iso);
 const minutes = (value: number) => Temporal.Duration.from({ minutes: value });
@@ -35,7 +35,7 @@ describe("formatDuration", () => {
   });
 });
 
-describe("formatWindow and formatNight", () => {
+describe("formatWindow and formatNightLine", () => {
   it("writes a window with an en dash", () => {
     expect(
       formatWindow({
@@ -45,7 +45,15 @@ describe("formatWindow and formatNight", () => {
     ).toBe("21:00–03:00");
   });
 
-  it("names the demo night", () => {
-    expect(formatNight(demoNightSpan)).toBe("Thu 17 Dec, 18:00–06:00 UTC");
+  const now = instant("2026-12-17T20:40:00Z");
+
+  it("names the demo night with its hours on wide screens", () => {
+    expect(formatNightLine(demoNightSpan, now, { hours: true })).toBe(
+      "Thu 17 Dec · 18:00–06:00 UTC · now 20:40",
+    );
+  });
+
+  it("leaves the hours out on narrow screens", () => {
+    expect(formatNightLine(demoNightSpan, now, { hours: false })).toBe("Thu 17 Dec · now 20:40");
   });
 });

@@ -2,6 +2,33 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-17: P0-7 explain the night
+
+- A first-time visitor now gets an intro note under the toolbar, counted from the night ("10
+  driverless trucks, 5 terminals, 15 missions") with tonight's rain or "No rain is forecast
+  tonight." Closing it is remembered in localStorage.
+- New Network view: a schematic SVG of the five terminals, one line per lane labelled with its
+  corridor and mission count (corridor D has two lanes, so the map shows "D · 2" and "D · 1"), with
+  corridor A hatched when it rains. A corridors table and a fleet table carry every fact on the map.
+  "How missions are judged" writes the rules with the margins from `margins.ts`; a test passes
+  made-up margins and finds them in the text.
+- Header, changed in plan review: one 52 px app bar (mark, name, night, rain pill, theme menu
+  button) and a 48 px toolbar (one view switch, status chips, In rain legend). Chrome above the board
+  at 800 px went from about 170 px to 102 px. The theme control is now a menu button with
+  menuitemradio items instead of the segmented control from P0-6, to save width.
+- Below 1024 px the switch offers List | Network; a Timeline choice shows the list and comes back
+  when the window widens.
+- Geist replaces Inter. Tabular numbers moved from the whole body to times, counts and durations,
+  because they spaced out ids like M-112.
+- Surprise: `pnpm add lucide-react@1.94.0` (published that day) quietly wrote a
+  `minimumReleaseAgeExclude` entry to `pnpm-workspace.yaml` instead of failing. Reverted it and
+  pinned 1.90.0; added to AGENTS.md gotchas.
+- Surprise: in a flex container, the space between a text run and a following `<span>` collapses,
+  so the timeline's rain label read "Corridor A21:00–03:00". Wrapping both in one span fixed it.
+- Checked with Playwright 1.66.0 (outside the repo) at 1440, 800 and 390 px in light and dark: no
+  console errors, no page-wide horizontal scroll, theme menu keys (arrows, Home, End, Escape returns
+  focus, Tab and outside click close).
+
 ## 2026-12-17: P0-6 the basic board
 
 - `apps/web` shows the demo night judged by the real rules: a top bar with status counts and the

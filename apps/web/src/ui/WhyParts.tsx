@@ -90,7 +90,7 @@ export function WhyTrucks({ missionId, suggestions, onAssign }: WhyTrucksProps) 
                 type="button"
                 onClick={() => onAssign(missionId, suggestion.truckId)}
                 aria-label={`Assign ${suggestion.truckId} to ${missionId}`}
-                className="mt-1 min-h-8 w-fit rounded bg-accent px-3 font-medium text-surface hover:opacity-90"
+                className="mt-1 min-h-11 w-fit lg:min-h-8 rounded bg-accent px-3 font-medium text-surface hover:opacity-90"
               >
                 Assign {suggestion.truckId}
               </button>

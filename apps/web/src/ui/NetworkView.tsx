@@ -4,6 +4,7 @@ import type { Board } from "../board/board-state";
 import { corridorRows, fleetRows } from "../board/network";
 import { CorridorTable } from "./CorridorTable";
 import { FleetTable } from "./FleetTable";
+import { HowJudged } from "./HowJudged";
 import { NetworkMap } from "./NetworkMap";
 
 interface NetworkViewProps {
@@ -14,7 +15,7 @@ interface NetworkViewProps {
   readonly headingRef: Ref<HTMLHeadingElement>;
 }
 
-/** The fleet's terminals, corridors and trucks, as a schematic and as tables. */
+/** The fleet's terminals, corridors and trucks, as a schematic and as tables, then the rules. */
 export function NetworkView({ board, selectedMissionId, onSelect, headingRef }: NetworkViewProps) {
   return (
     <section aria-labelledby="network-heading" className="flex flex-col gap-4">
@@ -32,6 +33,7 @@ export function NetworkView({ board, selectedMissionId, onSelect, headingRef }: 
         selectedMissionId={selectedMissionId}
         onSelect={onSelect}
       />
+      <HowJudged />
     </section>
   );
 }

@@ -11,7 +11,7 @@ import type {
   Status,
   Suggestion,
 } from "@fleet-preflight/domain";
-import { REPOSITION, TURNAROUND } from "@fleet-preflight/domain";
+import { PASS_MARGIN, RAIN_MARGIN, REPOSITION, TURNAROUND } from "@fleet-preflight/domain";
 
 import type { RefusedReassign } from "./board-state";
 import { STATUSES } from "./board-state";
@@ -186,4 +186,64 @@ export function introSentence(night: Night): string {
           night.rain.map((window) => `Corridor ${window.corridor} ${formatWindow(window)}`),
         )}.`;
   return `A fictional overnight fleet: ${fleet}. ${rain}`;
+}
+
+/** The planning margins the rules use. The page takes them from the domain, never its own copy. */
+export interface Margins {
+  readonly TURNAROUND: Temporal.Duration;
+  readonly RAIN_MARGIN: Temporal.Duration;
+  readonly PASS_MARGIN: Temporal.Duration;
+  readonly REPOSITION: Temporal.Duration;
+}
+
+export interface RuleGroup {
+  readonly heading: string;
+  readonly intro: string;
+  readonly rules: readonly string[];
+}
+
+const DOMAIN_MARGINS: Margins = { TURNAROUND, RAIN_MARGIN, PASS_MARGIN, REPOSITION };
+
+/** The mission rules (docs/rules.md) as plain sentences, with the margins written in. */
+export function ruleSentences(margins: Margins = DOMAIN_MARGINS): readonly RuleGroup[] {
+  const turnaround = formatDuration(margins.TURNAROUND);
+  const fromElsewhere = formatDuration(margins.TURNAROUND.add(margins.REPOSITION));
+  return [
+    {
+      heading: "Blocked",
+      intro:
+        "A mission is blocked if any of these is true. Every reason is listed, not just the first.",
+      rules: [
+        "Rain is forecast on its corridor during the mission, and the truck isn't cleared for rain.",
+        "The truck's pass runs out before the mission ends.",
+        `Another mission on the same truck is less than ${turnaround} before or after it, or overlaps it.`,
+        "Its lane or its truck isn't in tonight's data.",
+      ],
+    },
+    {
+      heading: "At risk",
+      intro: "Otherwise, a mission is at risk if either of these is true.",
+      rules: [
+        `Rain on its corridor starts or stops less than ${formatDuration(margins.RAIN_MARGIN)} from the mission, and the truck isn't cleared for rain.`,
+        `The truck's pass runs out less than ${formatDuration(margins.PASS_MARGIN)} after the mission ends.`,
+      ],
+    },
+    {
+      heading: "Reassigned or ready",
+      intro: "With nothing above against it, a mission is one of these.",
+      rules: [
+        "Reassigned, if it was moved to another truck or time tonight.",
+        "Ready, if it runs as planned.",
+      ],
+    },
+    {
+      heading: "Finding another truck",
+      intro: "For a blocked or at-risk mission, the board suggests trucks that could take it.",
+      rules: [
+        `A truck is free ${turnaround} after its last mission ends. Moving empty to another terminal takes ${formatDuration(margins.REPOSITION)} more, so it needs ${fromElsewhere} to start from a different terminal.`,
+        "It must pass every blocking rule above for the moved mission, and still reach its own next mission in time.",
+        "The soonest start comes first, then the most time left on the pass.",
+      ],
+    },
+  ];
 }

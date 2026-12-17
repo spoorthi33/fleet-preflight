@@ -1,4 +1,5 @@
 import type { BlockingReason, Night, RiskReason, Suggestion } from "@fleet-preflight/domain";
+import { PASS_MARGIN, RAIN_MARGIN, REPOSITION, TURNAROUND } from "@fleet-preflight/domain";
 import { demoNight } from "@fleet-preflight/sim";
 import { describe, expect, it } from "vitest";
 
@@ -9,9 +10,11 @@ import {
   describeReassignment,
   describeRefusal,
   introSentence,
+  ruleSentences,
   statusLabel,
   summarySentence,
 } from "./describe";
+import { formatDuration } from "./format";
 
 const instant = (iso: string) => Temporal.Instant.from(iso);
 const minutes = (value: number) => Temporal.Duration.from({ minutes: value });
@@ -334,5 +337,43 @@ describe("introSentence", () => {
     };
     // T-001 starts at Larkfield, already named by the lane.
     expect(introSentence(oneLane)).toContain("1 driverless truck, 2 terminals, 0 missions.");
+  });
+});
+
+const text = (groups: ReturnType<typeof ruleSentences>) =>
+  groups.flatMap((group) => [group.heading, group.intro, ...group.rules]).join("\n");
+
+describe("ruleSentences", () => {
+  it("states the domain's margins, so the page can't disagree with the code", () => {
+    const rules = text(ruleSentences());
+    for (const margin of [TURNAROUND, RAIN_MARGIN, PASS_MARGIN, REPOSITION]) {
+      expect(rules).toContain(formatDuration(margin));
+    }
+    expect(rules).toContain(formatDuration(TURNAROUND.add(REPOSITION)));
+  });
+
+  it("writes whatever margins it is given, not fixed numbers", () => {
+    const madeUp = {
+      TURNAROUND: minutes(17),
+      RAIN_MARGIN: minutes(23),
+      PASS_MARGIN: minutes(41),
+      REPOSITION: minutes(53),
+    };
+    const rules = text(ruleSentences(madeUp));
+    for (const value of ["17 min", "23 min", "41 min", "53 min", "1 h 10 min"]) {
+      expect(rules).toContain(value);
+    }
+    for (const value of ["30 min", "45 min", "1 h 15 min"]) {
+      expect(rules).not.toContain(value);
+    }
+  });
+
+  it("groups the rules by the status they lead to", () => {
+    expect(ruleSentences().map((group) => group.heading)).toEqual([
+      "Blocked",
+      "At risk",
+      "Reassigned or ready",
+      "Finding another truck",
+    ]);
   });
 });

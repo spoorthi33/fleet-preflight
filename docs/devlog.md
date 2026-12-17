@@ -26,6 +26,17 @@ Newest first. What happened, what surprised me, what I'd do differently.
   later pass times. Rain-near is still rare (8 in 1000 nights) because risks are checked only when
   nothing blocks; its boundaries are covered by example tests.
 
+- Code review found a real bug: a suggested truck's location came only from missions starting by
+  the planned start. Once `now` was past it, a mission the truck ran in between was ignored, so the
+  truck could be placed at the wrong terminal. Placement now repeats until the mission it follows
+  stops changing, and a property checks every suggestion's location. Run against the old code, that
+  property failed on the first try.
+- Also from review: suggestions and assign now check that the truck can reach its next mission
+  (TURNAROUND + REPOSITION when that mission starts at another terminal). Reassignments now keep the
+  original truck, start and end instead of the previous truck, so the board can show how far a mission
+  has moved, and moving it back clears it.
+- Follow-up: bias the random nights toward rain near missions (rain-near is about 8 in 1000).
+
 ## 2026-12-16: P0-2c protect main
 
 - Ruleset `protect-main` (id 29722770, no bypass actors) on the default branch: no deletion, no

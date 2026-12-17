@@ -21,7 +21,9 @@ Newest first. What happened, what surprised me, what I'd do differently.
   Domain code now has its own tsconfig without tests (`process` is an error there), and
   `tsconfig.test.json` checks the tests.
 - Surprise: Vitest's `toEqual` sees every `Temporal.Instant` as equal (no own enumerable
-  properties). Tests compare through JSON or `.toString()` instead.
+  properties). Tests compare through JSON or `.toString()` instead. **Corrected in P0-5:** this was
+  wrong. Vitest 5.1.2 compares Instants with `.equals` and Durations by ISO text;
+  `temporal-equality.test.ts` pins it.
 - The first random-night generator was almost all blocked: passes ran out too early and R3 fired
   everywhere. I measured how often each reason came up across 1000 nights, then weighted corridor A and
   later pass times. Rain-near is still rare (8 in 1000 nights) because risks are checked only when

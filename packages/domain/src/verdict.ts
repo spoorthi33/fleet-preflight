@@ -1,5 +1,5 @@
 import type { Mission, Night } from "./night";
-import { corridorOf, missionOf, truckOf } from "./night";
+import { corridorOf, isAsPlanned, missionOf, truckOf } from "./night";
 import { passBlocking, passRisks } from "./pass";
 import type { BlockingReason, RiskReason } from "./reason";
 import type { TimeWindow } from "./time-window";
@@ -56,7 +56,9 @@ export function checkPlacement(
 
 function verdictFor(night: Night, mission: Mission): Verdict {
   const { blocking, risks } = checkPlacement(night, mission, mission.truckId, mission);
-  const reassigned = night.reassignments.some((moved) => moved.missionId === mission.id);
+  const reassigned = night.reassignments.some(
+    (record) => record.missionId === mission.id && !isAsPlanned(mission, record),
+  );
   const status: Status =
     blocking.length > 0
       ? "blocked"

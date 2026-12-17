@@ -30,9 +30,15 @@ export interface LaneCorridor {
   readonly corridor: Corridor;
 }
 
+/**
+ * Where and when a mission was planned before its first move tonight. Written on the first move and
+ * never overwritten; removed when the mission is moved back to its original truck and time.
+ */
 export interface Reassignment {
   readonly missionId: string;
-  readonly previousTruckId: string;
+  readonly originalTruckId: string;
+  readonly originalStart: Temporal.Instant;
+  readonly originalEnd: Temporal.Instant;
 }
 
 /** Everything the rules know about one night. `now` is the injected clock. */
@@ -62,4 +68,13 @@ export function missionOf(night: Night, missionId: string): Mission | undefined 
 
 export function missionsOn(night: Night, truckId: string): readonly Mission[] {
   return night.missions.filter((mission) => mission.truckId === truckId);
+}
+
+/** True when the mission is on its original truck and window, as recorded by the reassignment. */
+export function isAsPlanned(mission: Mission, record: Reassignment): boolean {
+  return (
+    mission.truckId === record.originalTruckId &&
+    mission.start.equals(record.originalStart) &&
+    mission.end.equals(record.originalEnd)
+  );
 }

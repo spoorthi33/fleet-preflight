@@ -16,7 +16,8 @@ listed in [assumptions.md](assumptions.md).
 - **Mission:** id, truck, from-terminal, to-terminal, start and end.
 - **Rain window:** a corridor and the hours it is forecast to rain there.
 - **Night:** the current time (`now`, passed in, never read from a clock), the trucks, missions, lanes,
-  rain windows and the reassignments made so far.
+  rain windows and the reassignments made so far. A reassignment records where and when a mission was
+  planned before its first move tonight: its original truck, start and end.
 
 All times are UTC instants. Every time window is half-open, start included and end excluded, so two
 windows that only touch (one ends at 23:00, the next starts at 23:00) do not overlap. The **gap** between
@@ -94,7 +95,8 @@ it does not.
 
 1. **Blocked** if there is any blocking reason.
 2. Otherwise **at risk** if there is any risk reason.
-3. Otherwise **reassigned** if the mission was moved to another truck tonight.
+3. Otherwise **reassigned** if the mission was moved tonight and its truck or window now differs from
+   the original.
 4. Otherwise **ready**.
 
 ## Suggestions
@@ -156,11 +158,17 @@ at 23:45: delay 2 h 15 min.
 ## Assign
 
 `assign(night, missionId, truckId)` returns a new night. The input is never changed. The mission moves to
-the truck, shifted by the same delay a suggestion would show, and the reassignment is recorded with the
-truck it left. Any earlier record for that mission is replaced. It works for any truck that qualifies,
-even one outside the top 3. It refuses, as a value, when the mission or truck is unknown, the truck is
-the mission's current truck, or the move would break R1, R2 or R3 or leave the truck unable to reach its next mission
-(`not-qualified`, with the reasons).
+the truck, shifted by the same delay a suggestion would show. It works for any truck that qualifies, even
+one outside the top 3. It refuses, as a value, when the mission or truck is unknown, the truck is the
+mission's current truck, or the move would break R1, R2 or R3 or leave the truck unable to reach its next
+mission (`not-qualified`, with the reasons).
 
-Example: assigning M1 to T3 gives a night where M1 is on T3, 22:15 → 02:00, recorded as moved from T1.
-M1's status is now **reassigned**.
+The first move records the mission's original truck, start and end. Later moves keep that record
+unchanged, so the board can always show how far a mission has moved from its plan. Moving the mission
+back to its original truck and time removes the record, and it is no longer reassigned. Delays in
+suggestions are always measured from the mission's current window, not the original.
+
+Example: assigning M1 to T3 gives a night where M1 is on T3, 22:15 → 02:00, recorded as originally on
+T1, 21:30 → 01:15. M1's status is now **reassigned**. Assigning it next to T2 moves it to T2 at 22:15
+(delay 0 from its current window), and the record still says T1, 21:30 → 01:15. If T1 and T3 were both
+free and M1 went T1 → T3 → T1 without changing time, the record would be removed and M1 would be ready.

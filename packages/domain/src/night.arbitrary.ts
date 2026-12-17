@@ -95,19 +95,28 @@ function missions(truckIds: readonly string[]): fc.Arbitrary<Mission[]> {
   );
 }
 
+/** Some missions were moved tonight: an original truck, and a window up to 60 min earlier. */
 function reassignments(
   of: readonly Mission[],
   truckIds: readonly string[],
 ): fc.Arbitrary<Reassignment[]> {
-  return fc
-    .subarray([...of])
-    .chain((moved) =>
-      fc
-        .tuple(...moved.map(() => fc.constantFrom(...truckIds)))
-        .map((previous) =>
-          moved.map((m, i) => ({ missionId: m.id, previousTruckId: previous[i] ?? m.truckId })),
-        ),
-    );
+  const origin = fc.record({
+    truckId: fc.constantFrom(...truckIds),
+    earlier: length(0, 60),
+  });
+  return fc.subarray([...of]).chain((moved) =>
+    fc.tuple(...moved.map(() => origin)).map((origins) =>
+      moved.map((m, i) => {
+        const from = origins[i] ?? { truckId: m.truckId, earlier: Temporal.Duration.from({}) };
+        return {
+          missionId: m.id,
+          originalTruckId: from.truckId,
+          originalStart: m.start.subtract(from.earlier),
+          originalEnd: m.end.subtract(from.earlier),
+        };
+      }),
+    ),
+  );
 }
 
 /** 1-5 trucks, 0-8 missions, 0-3 rain windows, `now` between 18:00 and 00:00. */

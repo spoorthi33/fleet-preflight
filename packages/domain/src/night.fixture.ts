@@ -1,6 +1,14 @@
 // Test-only builders for one fictional night, 2026-12-16 18:00 to 12-17 06:00 UTC.
 
-import type { Corridor, LaneCorridor, Mission, Night, RainWindow, Truck } from "./night";
+import type {
+  Corridor,
+  LaneCorridor,
+  Mission,
+  Night,
+  RainWindow,
+  Reassignment,
+  Truck,
+} from "./night";
 import type { Verdict } from "./verdict";
 import { evaluateMission } from "./verdict";
 
@@ -46,6 +54,16 @@ export function mission(
     end: at(end),
     ...overrides,
   };
+}
+
+/** A reassignment record: the mission was first planned on `truckId` from `start` to `end`. */
+export function original(
+  missionId: string,
+  truckId: string,
+  start: string,
+  end: string,
+): Reassignment {
+  return { missionId, originalTruckId: truckId, originalStart: at(start), originalEnd: at(end) };
 }
 
 export function rain(corridor: Corridor, start: string, end: string): RainWindow {

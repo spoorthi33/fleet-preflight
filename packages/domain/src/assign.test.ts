@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { assign } from "./assign";
 import type { Night } from "./night";
-import { at, deepFreeze, mission, night, plain, rain, truck, verdictOf } from "./night.fixture";
+import {
+  at,
+  deepFreeze,
+  mission,
+  night,
+  original,
+  plain,
+  rain,
+  truck,
+  verdictOf,
+} from "./night.fixture";
+import { suggestTrucks } from "./suggestion";
 
 /** M1 blocked on T1; T3 is busy until 21:45 at Northgate; T5 is not rain-cleared. */
 function tonight(): Night {
@@ -29,12 +40,12 @@ function assigned(result: ReturnType<typeof assign>): Night {
 }
 
 describe("assign", () => {
-  it("moves and shifts the mission and records the previous truck", () => {
+  it("moves and shifts the mission and records the original truck and window", () => {
     const after = assigned(assign(tonight(), "M1", "T3"));
     expect(plain(after.missions.find((m) => m.id === "M1"))).toEqual(
       plain(mission("M1", "T3", "22:15", "02:00")),
     );
-    expect(after.reassignments).toEqual([{ missionId: "M1", previousTruckId: "T1" }]);
+    expect(plain(after.reassignments)).toEqual(plain([original("M1", "T1", "21:30", "01:15")]));
     expect(verdictOf(after, "M1").status).toBe("reassigned");
   });
 
@@ -46,10 +57,48 @@ describe("assign", () => {
     expect(plain(before)).toEqual(snapshot);
   });
 
-  it("replaces an earlier record for the same mission", () => {
+  it("a moved mission keeps its original truck and start on later moves", () => {
     const once = assigned(assign(tonight(), "M1", "T3"));
     const twice = assigned(assign(once, "M1", "T2"));
-    expect(twice.reassignments).toEqual([{ missionId: "M1", previousTruckId: "T3" }]);
+    expect(plain(twice.missions.find((m) => m.id === "M1"))).toEqual(
+      plain(mission("M1", "T2", "22:15", "02:00")),
+    );
+    expect(plain(twice.reassignments)).toEqual(plain([original("M1", "T1", "21:30", "01:15")]));
+  });
+
+  it("T1 -> T3 -> T1 at the same time is no longer reassigned", () => {
+    const start = night({
+      trucks: [truck("T1", { rainCleared: true }), truck("T3", { rainCleared: true })],
+      missions: [mission("M1", "T1", "21:30", "01:15")],
+    });
+    const away = assigned(assign(start, "M1", "T3"));
+    expect(verdictOf(away, "M1").status).toBe("reassigned");
+    const back = assigned(assign(away, "M1", "T1"));
+    expect(back.reassignments).toEqual([]);
+    expect(verdictOf(back, "M1").status).toBe("ready");
+  });
+
+  it("back on the original truck at a later time is still reassigned", () => {
+    const start = night({
+      trucks: [truck("T1", { rainCleared: true }), truck("T3", { rainCleared: true })],
+      missions: [
+        mission("M1", "T1", "21:30", "01:15"),
+        mission("M3", "T3", "20:00", "21:45", { from: "Harbor", to: "Northgate" }),
+      ],
+    });
+    const away = assigned(assign(start, "M1", "T3"));
+    const back = assigned(assign(away, "M1", "T1"));
+    expect(back.missions.find((m) => m.id === "M1")?.start.toString()).toBe(at("22:15").toString());
+    expect(plain(back.reassignments)).toEqual(plain([original("M1", "T1", "21:30", "01:15")]));
+    expect(verdictOf(back, "M1").status).toBe("reassigned");
+  });
+
+  it("suggestions after a move measure delay from the current window", () => {
+    const after = assigned(assign(tonight(), "M1", "T3"));
+    const result = suggestTrucks(after, "M1");
+    const t2 = result.ok ? result.suggestions.find((s) => s.truckId === "T2") : undefined;
+    expect(t2?.delay.total("minutes")).toBe(0);
+    expect(t2?.start.toString()).toBe(at("22:15").toString());
   });
 
   it("works for any qualifying truck, not only the top 3", () => {

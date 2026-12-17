@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { at, codes, mission, night, plain, rain, truck, verdictOf } from "./night.fixture";
+import {
+  at,
+  codes,
+  mission,
+  night,
+  original,
+  plain,
+  rain,
+  truck,
+  verdictOf,
+} from "./night.fixture";
 import { evaluateMission, evaluateNight } from "./verdict";
 
 /** The worked example in docs/rules.md. */
@@ -46,17 +56,35 @@ describe("verdict", () => {
     expect(verdict.risks).toEqual([]);
   });
 
-  it("is reassigned when moved tonight and nothing applies", () => {
+  it("is reassigned when moved to another truck and nothing applies", () => {
     const tonight = night({
       trucks: [truck("T1")],
       missions: [mission("M1", "T1", "21:30", "01:15")],
-      reassignments: [{ missionId: "M1", previousTruckId: "T9" }],
+      reassignments: [original("M1", "T9", "21:30", "01:15")],
     });
     expect(verdictOf(tonight, "M1").status).toBe("reassigned");
   });
 
+  it("is reassigned when only the window moved", () => {
+    const tonight = night({
+      trucks: [truck("T1")],
+      missions: [mission("M1", "T1", "22:15", "02:00")],
+      reassignments: [original("M1", "T1", "21:30", "01:15")],
+    });
+    expect(verdictOf(tonight, "M1").status).toBe("reassigned");
+  });
+
+  it("is not reassigned when on its original truck and window", () => {
+    const tonight = night({
+      trucks: [truck("T1")],
+      missions: [mission("M1", "T1", "21:30", "01:15")],
+      reassignments: [original("M1", "T1", "21:30", "01:15")],
+    });
+    expect(verdictOf(tonight, "M1").status).toBe("ready");
+  });
+
   it("blocked and at-risk both beat reassigned", () => {
-    const moved = [{ missionId: "M1", previousTruckId: "T9" }];
+    const moved = [original("M1", "T9", "21:30", "01:15")];
     const blocked = night({ ...workedExample, reassignments: moved });
     expect(verdictOf(blocked, "M1").status).toBe("blocked");
     const atRisk = night({

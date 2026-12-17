@@ -1,6 +1,6 @@
 import { REPOSITION, TURNAROUND } from "./margins";
 import type { Mission, Night, Terminal, Truck } from "./night";
-import { missionsOn } from "./night";
+import { compareMissions, missionsOn } from "./night";
 import type { BlockingReason } from "./reason";
 import type { TimeWindow } from "./time-window";
 import { gapBetween, isShorterThan, latest, minutesBetween } from "./time-window";
@@ -12,18 +12,6 @@ interface Placement {
   readonly location: Terminal;
   readonly freeAt: Temporal.Instant;
   readonly repositioned: boolean;
-}
-
-/**
- * Missions on one truck in time order: start, then end, then id (character order). Picking the last
- * or the next by this order means the answer never depends on how the night lists its missions.
- */
-function compareMissions(a: Mission, b: Mission): number {
-  return (
-    Temporal.Instant.compare(a.start, b.start) ||
-    Temporal.Instant.compare(a.end, b.end) ||
-    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  );
 }
 
 /** The truck's last mission, other than this one, that starts at or before `by`, even if still running. */

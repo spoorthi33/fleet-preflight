@@ -66,8 +66,21 @@ export function missionOf(night: Night, missionId: string): Mission | undefined 
   return night.missions.find((mission) => mission.id === missionId);
 }
 
+/** Missions in time order: start, then end, then id (character order). */
+export function compareMissions(a: Mission, b: Mission): number {
+  return (
+    Temporal.Instant.compare(a.start, b.start) ||
+    Temporal.Instant.compare(a.end, b.end) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+}
+
+/**
+ * The truck's missions in time order, so no rule's answer or reason order depends on the order the
+ * night lists its missions in.
+ */
 export function missionsOn(night: Night, truckId: string): readonly Mission[] {
-  return night.missions.filter((mission) => mission.truckId === truckId);
+  return night.missions.filter((mission) => mission.truckId === truckId).toSorted(compareMissions);
 }
 
 /** True when the mission is on its original truck and window, as recorded by the reassignment. */

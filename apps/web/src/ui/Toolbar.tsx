@@ -1,4 +1,5 @@
 import type { Status } from "@fleet-preflight/domain";
+import type { Ref } from "react";
 
 import { STATUSES } from "../board/board-state";
 import { statusLabel, summarySentence } from "../board/describe";
@@ -7,6 +8,7 @@ import { viewsFor } from "../view";
 import { StatusShape } from "./status";
 
 interface ToolbarProps {
+  readonly viewSwitchRef: Ref<HTMLFieldSetElement>;
   readonly wide: boolean;
   /** The view on screen, after the narrow-screen fallback. */
   readonly shown: View;
@@ -18,6 +20,7 @@ interface ToolbarProps {
 
 /** Under the app bar: the view switch, then the status summary and the rain legend. */
 export function Toolbar({
+  viewSwitchRef,
   wide,
   shown,
   onViewChange,
@@ -27,7 +30,7 @@ export function Toolbar({
 }: ToolbarProps) {
   return (
     <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-      <fieldset className="flex rounded border border-border bg-surface p-0.5">
+      <fieldset ref={viewSwitchRef} className="flex rounded border border-border bg-surface p-0.5">
         <legend className="sr-only">View</legend>
         {viewsFor(wide).map((each) => (
           <button

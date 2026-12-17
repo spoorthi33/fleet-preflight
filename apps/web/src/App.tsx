@@ -1,5 +1,6 @@
 import { demoNightSpan } from "@fleet-preflight/sim";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import {
   addAssignment,
@@ -10,8 +11,13 @@ import {
   setRain,
   timelineRows,
 } from "./board/board-state";
+import { introSentence } from "./board/describe";
 import { timelineSpan } from "./board/timeline-scale";
+import { readIntroClosed, saveIntroClosed } from "./intro";
+import { browserStorage } from "./theme";
+import { IntroNote } from "./ui/IntroNote";
 import { MissionTable } from "./ui/MissionTable";
+import { NetworkView } from "./ui/NetworkView";
 import { RefusedNotice } from "./ui/RefusedNotice";
 import { ThemeControl } from "./ui/ThemeControl";
 import { Timeline } from "./ui/Timeline";
@@ -27,7 +33,10 @@ export function App() {
   const [view, setView] = useState<View>("timeline");
   const wide = useWide();
   const shown = effectiveView(view, wide);
+  const [introClosed, setIntroClosed] = useState(() => readIntroClosed(browserStorage()));
   const panelHeading = useRef<HTMLHeadingElement>(null);
+  const networkHeading = useRef<HTMLHeadingElement>(null);
+  const viewSwitch = useRef<HTMLFieldSetElement>(null);
   const board = deriveBoard(state);
 
   const select = (missionId: string) => setState((current) => selectMission(current, missionId));
@@ -35,6 +44,18 @@ export function App() {
     setState((current) => addAssignment(current, missionId, truckId));
     // The Assign button goes away with the new suggestions; keep focus in the panel.
     panelHeading.current?.focus();
+  };
+
+  const seeNetwork = () => {
+    // Render the network first, so its heading exists to take focus.
+    flushSync(() => setView("network"));
+    networkHeading.current?.focus();
+  };
+  const closeIntro = () => {
+    saveIntroClosed(browserStorage());
+    setIntroClosed(true);
+    // The note's close button is gone; the chosen view is the next thing to act on.
+    viewSwitch.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
   };
 
   return (
@@ -48,6 +69,7 @@ export function App() {
       />
 
       <Toolbar
+        viewSwitchRef={viewSwitch}
         wide={wide}
         shown={shown}
         onViewChange={setView}
@@ -55,6 +77,15 @@ export function App() {
         refusedCount={board.refused.length}
         hasRain={board.night.rain.length > 0}
       />
+
+      {!introClosed && (
+        <IntroNote
+          sentence={introSentence(board.night)}
+          showNetworkLink={shown !== "network"}
+          onSeeNetwork={seeNetwork}
+          onClose={closeIntro}
+        />
+      )}
 
       <div className="grid gap-4 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <main className="flex min-w-0 flex-col gap-3">
@@ -70,6 +101,7 @@ export function App() {
               onSelect={select}
             />
           )}
+          {shown === "network" && <NetworkView headingRef={networkHeading} />}
           {shown === "list" && (
             <MissionTable
               rows={listRows(board)}

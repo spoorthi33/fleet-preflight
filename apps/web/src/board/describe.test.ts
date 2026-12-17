@@ -1,4 +1,5 @@
-import type { BlockingReason, RiskReason, Suggestion } from "@fleet-preflight/domain";
+import type { BlockingReason, Night, RiskReason, Suggestion } from "@fleet-preflight/domain";
+import { demoNight } from "@fleet-preflight/sim";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,6 +8,7 @@ import {
   describeReason,
   describeReassignment,
   describeRefusal,
+  introSentence,
   statusLabel,
   summarySentence,
 } from "./describe";
@@ -282,5 +284,55 @@ describe("statusLabel and summarySentence", () => {
     expect(summarySentence({ blocked: 0, "at-risk": 0, reassigned: 0, ready: 0 }, 0)).toBe(
       "No missions tonight.",
     );
+  });
+});
+
+describe("introSentence", () => {
+  it("counts the demo night and names its rain", () => {
+    expect(introSentence(demoNight({ rainOnCorridorA: true }))).toBe(
+      "A fictional overnight fleet: 10 driverless trucks, 5 terminals, 15 missions. " +
+        "Rain is forecast on Corridor A 21:00–03:00.",
+    );
+  });
+
+  it("says no rain is forecast when there is none", () => {
+    expect(introSentence(demoNight({ rainOnCorridorA: false }))).toBe(
+      "A fictional overnight fleet: 10 driverless trucks, 5 terminals, 15 missions. " +
+        "No rain is forecast tonight.",
+    );
+  });
+
+  it("follows the night, not fixed numbers", () => {
+    const night = demoNight({ rainOnCorridorA: true });
+    const changed: Night = {
+      ...night,
+      // T-014 has no missions; M-127 is on T-004.
+      trucks: night.trucks.filter((truck) => truck.id !== "T-014"),
+      missions: night.missions.filter((mission) => mission.id !== "M-127"),
+      rain: [
+        ...night.rain,
+        {
+          corridor: "C",
+          start: instant("2026-12-18T01:00:00Z"),
+          end: instant("2026-12-18T02:30:00Z"),
+        },
+      ],
+    };
+    expect(introSentence(changed)).toBe(
+      "A fictional overnight fleet: 9 driverless trucks, 5 terminals, 14 missions. " +
+        "Rain is forecast on Corridor A 21:00–03:00 and Corridor C 01:00–02:30.",
+    );
+  });
+
+  it("counts a terminal only once, wherever it is named", () => {
+    const night = demoNight({ rainOnCorridorA: false });
+    const oneLane: Night = {
+      ...night,
+      lanes: [{ from: "Larkfield", to: "Stonebridge", corridor: "A" }],
+      trucks: night.trucks.slice(0, 1),
+      missions: [],
+    };
+    // T-001 starts at Larkfield, already named by the lane.
+    expect(introSentence(oneLane)).toContain("1 driverless truck, 2 terminals, 0 missions.");
   });
 });

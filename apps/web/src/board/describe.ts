@@ -5,6 +5,7 @@
 import type {
   BlockingReason,
   Mission,
+  Night,
   Reassignment,
   RiskReason,
   Status,
@@ -15,6 +16,7 @@ import { REPOSITION, TURNAROUND } from "@fleet-preflight/domain";
 import type { RefusedReassign } from "./board-state";
 import { STATUSES } from "./board-state";
 import { formatDuration, formatTime, formatWindow } from "./format";
+import { terminalsOf } from "./network";
 
 function assertNever(value: never): never {
   throw new Error(`No words for ${JSON.stringify(value)}`);
@@ -154,4 +156,34 @@ export function summarySentence(
   }
   const assignments = refusedCount === 1 ? "1 assignment" : `${refusedCount} assignments`;
   return `${missions} ${assignments} couldn't be applied.`;
+}
+
+function count(value: number, one: string, many: string): string {
+  return `${value} ${value === 1 ? one : many}`;
+}
+
+/** "a, b and c". */
+function joinAnd(parts: readonly string[]): string {
+  return parts.length <= 1
+    ? parts.join("")
+    : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`;
+}
+
+/**
+ * What a first-time visitor is looking at, from the night itself: "A fictional overnight fleet: 10
+ * driverless trucks, 5 terminals, 15 missions. Rain is forecast on Corridor A 21:00–03:00."
+ */
+export function introSentence(night: Night): string {
+  const fleet = [
+    count(night.trucks.length, "driverless truck", "driverless trucks"),
+    count(terminalsOf(night).length, "terminal", "terminals"),
+    count(night.missions.length, "mission", "missions"),
+  ].join(", ");
+  const rain =
+    night.rain.length === 0
+      ? "No rain is forecast tonight."
+      : `Rain is forecast on ${joinAnd(
+          night.rain.map((window) => `Corridor ${window.corridor} ${formatWindow(window)}`),
+        )}.`;
+  return `A fictional overnight fleet: ${fleet}. ${rain}`;
 }

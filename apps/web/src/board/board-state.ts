@@ -1,0 +1,166 @@
+// What the board shows, as plain functions: no React. The night always comes from the demo night
+// and the domain rules; the board only remembers the switches and the dispatcher's assignments.
+
+import type {
+  Assignment,
+  Mission,
+  Night,
+  RainWindow,
+  Reassignment,
+  Status,
+  Suggestion,
+  Truck,
+  Verdict,
+} from "@fleet-preflight/domain";
+import { assign, corridorOf, evaluateNight, suggestTrucks } from "@fleet-preflight/domain";
+import { demoNight } from "@fleet-preflight/sim";
+
+/** A dispatcher's request to move a mission to a truck. */
+export interface Reassign {
+  readonly missionId: string;
+  readonly truckId: string;
+}
+
+export interface BoardState {
+  readonly rainOnCorridorA: boolean;
+  /** Every Assign click, in order. Kept even when one can't be applied to the current night. */
+  readonly assignments: readonly Reassign[];
+  readonly selectedMissionId: string | undefined;
+}
+
+export type Refusal = Exclude<Assignment, { readonly ok: true }>;
+
+export interface RefusedReassign {
+  readonly assignment: Reassign;
+  readonly refusal: Refusal;
+}
+
+/** One mission as the board shows it. */
+export interface MissionView {
+  readonly mission: Mission;
+  readonly verdict: Verdict;
+  /** Where the mission was planned before it was first moved tonight, if it was. */
+  readonly reassignment: Reassignment | undefined;
+}
+
+export interface Board {
+  readonly night: Night;
+  /** In the night's order. */
+  readonly missions: readonly MissionView[];
+  readonly refused: readonly RefusedReassign[];
+  readonly counts: Readonly<Record<Status, number>>;
+  readonly selected:
+    { readonly view: MissionView; readonly suggestions: readonly Suggestion[] } | undefined;
+}
+
+/** A truck's row on the timeline: its missions by start time, and the rain on their corridors. */
+export interface TruckRow {
+  readonly truck: Truck;
+  readonly missions: readonly MissionView[];
+  readonly rain: readonly RainWindow[];
+}
+
+/** Most urgent first. */
+export const STATUSES: readonly Status[] = ["blocked", "at-risk", "reassigned", "ready"];
+
+const FIRST_SELECTED = "M-112";
+
+export function initialBoardState(): BoardState {
+  return { rainOnCorridorA: true, assignments: [], selectedMissionId: FIRST_SELECTED };
+}
+
+export function setRain(state: BoardState, rainOnCorridorA: boolean): BoardState {
+  return { ...state, rainOnCorridorA };
+}
+
+export function selectMission(state: BoardState, missionId: string): BoardState {
+  return { ...state, selectedMissionId: missionId };
+}
+
+export function addAssignment(state: BoardState, missionId: string, truckId: string): BoardState {
+  return { ...state, assignments: [...state.assignments, { missionId, truckId }] };
+}
+
+/**
+ * Applies the assignments in order through `assign`. One that is refused is reported and skipped;
+ * the rest go on from the night as it was.
+ */
+export function replay(
+  night: Night,
+  assignments: readonly Reassign[],
+): { readonly night: Night; readonly refused: readonly RefusedReassign[] } {
+  let current = night;
+  const refused: RefusedReassign[] = [];
+  for (const assignment of assignments) {
+    const result = assign(current, assignment.missionId, assignment.truckId);
+    if (result.ok) {
+      current = result.night;
+    } else {
+      refused.push({ assignment, refusal: result });
+    }
+  }
+  return { night: current, refused };
+}
+
+function missionViews(night: Night): MissionView[] {
+  const verdicts = evaluateNight(night);
+  return night.missions.map((mission, index) => {
+    const verdict = verdicts[index];
+    if (verdict?.missionId !== mission.id) {
+      throw new Error("evaluateNight must return one verdict per mission, in the night's order");
+    }
+    const reassignment = night.reassignments.find((record) => record.missionId === mission.id);
+    return { mission, verdict, reassignment };
+  });
+}
+
+function countByStatus(views: readonly MissionView[]): Record<Status, number> {
+  const counts: Record<Status, number> = { blocked: 0, "at-risk": 0, reassigned: 0, ready: 0 };
+  for (const view of views) {
+    counts[view.verdict.status] += 1;
+  }
+  return counts;
+}
+
+/** Everything the board shows for this state. */
+export function deriveBoard(state: BoardState): Board {
+  const { night, refused } = replay(
+    demoNight({ rainOnCorridorA: state.rainOnCorridorA }),
+    state.assignments,
+  );
+  const missions = missionViews(night);
+  const view = missions.find((each) => each.mission.id === state.selectedMissionId);
+  let selected: Board["selected"];
+  if (view !== undefined) {
+    const result = suggestTrucks(night, view.mission.id);
+    selected = { view, suggestions: result.ok ? result.suggestions : [] };
+  }
+  return { night, missions, refused, counts: countByStatus(missions), selected };
+}
+
+function byUrgency(a: MissionView, b: MissionView): number {
+  return (
+    STATUSES.indexOf(a.verdict.status) - STATUSES.indexOf(b.verdict.status) ||
+    Temporal.Instant.compare(a.mission.start, b.mission.start) ||
+    (a.mission.id < b.mission.id ? -1 : a.mission.id > b.mission.id ? 1 : 0)
+  );
+}
+
+/** The mission table: blocked, at risk, reassigned, ready, then by start time and id. */
+export function listRows(board: Board): readonly MissionView[] {
+  return board.missions.toSorted(byUrgency);
+}
+
+/** One row per truck, in the night's order. */
+export function timelineRows(board: Board): readonly TruckRow[] {
+  return board.night.trucks.map((truck) => {
+    const missions = board.missions
+      .filter((view) => view.mission.truckId === truck.id)
+      .toSorted((a, b) => Temporal.Instant.compare(a.mission.start, b.mission.start));
+    const corridors = new Set(
+      missions.map((view) => corridorOf(board.night, view.mission.from, view.mission.to)),
+    );
+    const rain = board.night.rain.filter((window) => corridors.has(window.corridor));
+    return { truck, missions, rain };
+  });
+}

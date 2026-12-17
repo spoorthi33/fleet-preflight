@@ -9,6 +9,7 @@ import type {
   RainWindow,
   Reassignment,
   Terminal,
+  TimeWindow,
   Truck,
 } from "@fleet-preflight/domain";
 
@@ -120,6 +121,9 @@ function reassignments(): Reassignment[] {
     },
   ];
 }
+
+/** The hours the demo night covers: Thu 2026-12-17 18:00 to Fri 06:00 UTC. */
+export const demoNightSpan: TimeWindow = { start: at("18:00"), end: at("06:00") };
 
 /** The demo night, Thu 2026-12-17 18:00 to Fri 06:00 UTC, seen at 20:40. */
 export function demoNight({ rainOnCorridorA }: { readonly rainOnCorridorA: boolean }): Night {

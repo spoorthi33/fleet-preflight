@@ -1,5 +1,6 @@
 export { assign, type Assignment } from "./assign";
 export { PASS_MARGIN, RAIN_MARGIN, REPOSITION, TURNAROUND } from "./margins";
+export { corridorOf } from "./night";
 export type {
   Corridor,
   LaneCorridor,

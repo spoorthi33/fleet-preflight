@@ -2,7 +2,7 @@ import type { Night, Status, Suggestion } from "@fleet-preflight/domain";
 import { assign, evaluateMission, evaluateNight, suggestTrucks } from "@fleet-preflight/domain";
 import { describe, expect, it } from "vitest";
 
-import { at, demoNight } from "./demo-night";
+import { at, demoNight, demoNightSpan } from "./demo-night";
 
 const rainOn = demoNight({ rainOnCorridorA: true });
 const rainOff = demoNight({ rainOnCorridorA: false });
@@ -212,6 +212,19 @@ describe("demoNight", () => {
       (mission) =>
         Temporal.Instant.compare(mission.start, nightStarts) < 0 ||
         Temporal.Instant.compare(mission.end, nightEnds) > 0,
+    );
+    expect(outside.map((mission) => mission.id)).toEqual([]);
+  });
+
+  it("spans 18:00 Thu to 06:00 Fri UTC, and every mission fits inside it", () => {
+    expect(demoNightSpan).toEqual({
+      start: Temporal.Instant.from("2026-12-17T18:00:00Z"),
+      end: Temporal.Instant.from("2026-12-18T06:00:00Z"),
+    });
+    const outside = rainOn.missions.filter(
+      (mission) =>
+        Temporal.Instant.compare(mission.start, demoNightSpan.start) < 0 ||
+        Temporal.Instant.compare(mission.end, demoNightSpan.end) > 0,
     );
     expect(outside.map((mission) => mission.id)).toEqual([]);
   });

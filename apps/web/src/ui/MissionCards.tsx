@@ -4,10 +4,9 @@ import { flushSync } from "react-dom";
 
 import type { Board, MissionGroup, MissionView, PhoneList } from "../board/board-state";
 import { missionGroups, toggleCard, toggleReady } from "../board/board-state";
-import { describeReason, describeReassignment, statusLabel } from "../board/describe";
-import { formatWindow } from "../board/format";
+import { describeReason, statusLabel } from "../board/describe";
 import { STATUS_CLASSES, StatusShape } from "./status";
-import { needsTruck, WhyReasons, WhyTrucks } from "./WhyParts";
+import { MissionWhere, needsTruck, WhyReassigned, WhyReasons, WhyTrucks } from "./WhyParts";
 
 interface MissionCardsProps {
   readonly board: Board;
@@ -83,12 +82,16 @@ interface GroupProps {
 
 function Group({ group, onToggleReady, renderCard }: GroupProps) {
   const headingId = useId();
+  const labelId = useId();
   const listId = useId();
   const { status, missions, collapsed } = group;
   const count = missions.length;
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <section
+      aria-labelledby={status === "ready" ? labelId : headingId}
+      className="flex flex-col gap-2"
+    >
       {status === "ready" ? (
         <h2 id={headingId} className="text-sm font-semibold">
           <button
@@ -101,10 +104,13 @@ function Group({ group, onToggleReady, renderCard }: GroupProps) {
           >
             <StatusShape status={status} />
             <span>
-              <span className="tabular-nums">{count}</span> ready{" "}
-              {count === 1 ? "mission" : "missions"}
-              {/* aria-expanded says it; keep the action out of the heading's name. */}
-              <span aria-hidden="true"> · {collapsed ? "Show" : "Hide"}</span>
+              {/* The region is named by the count alone; Show or Hide stays in the button's
+                  name, so voice control finds the word on screen. */}
+              <span id={labelId}>
+                <span className="tabular-nums">{count}</span> ready{" "}
+                {count === 1 ? "mission" : "missions"}
+              </span>{" "}
+              · {collapsed ? "Show" : "Hide"}
             </span>
           </button>
         </h2>
@@ -135,7 +141,7 @@ interface MissionCardProps {
 
 function MissionCard({ view, selected, buttonRef, onToggle, onAssign }: MissionCardProps) {
   const detailsId = useId();
-  const { mission, verdict, reassignment } = view;
+  const { mission, verdict } = view;
   const open = selected !== undefined;
   const reason = needsTruck(view) ? (verdict.blocking[0] ?? verdict.risks[0]) : undefined;
 
@@ -162,8 +168,7 @@ function MissionCard({ view, selected, buttonRef, onToggle, onAssign }: MissionC
           </span>
         </span>
         <span>
-          {mission.from} → {mission.to} · {mission.truckId} ·{" "}
-          <span className="tabular-nums">{formatWindow(mission)} UTC</span>
+          <MissionWhere mission={mission} />
         </span>
         {reason !== undefined && (
           <span data-reason="" className="block w-full truncate text-muted">
@@ -176,9 +181,7 @@ function MissionCard({ view, selected, buttonRef, onToggle, onAssign }: MissionC
           id={detailsId}
           className="flex flex-col gap-4 border-t border-border px-3 py-3 text-sm"
         >
-          {reassignment !== undefined && (
-            <p className="text-muted">{describeReassignment(reassignment, mission)}</p>
-          )}
+          <WhyReassigned view={view} />
           <WhyReasons view={view} />
           {needsTruck(view) && (
             <WhyTrucks

@@ -1,10 +1,8 @@
 import type { Ref } from "react";
 
 import type { Board } from "../board/board-state";
-import { describeReassignment } from "../board/describe";
-import { formatWindow } from "../board/format";
 import { StatusBadge } from "./status";
-import { needsTruck, WhyReasons, WhyTrucks } from "./WhyParts";
+import { MissionWhere, needsTruck, WhyReassigned, WhyReasons, WhyTrucks } from "./WhyParts";
 
 interface WhyPanelProps {
   readonly selected: Board["selected"];
@@ -22,7 +20,7 @@ export function WhyPanel({ selected, headingRef, onAssign }: WhyPanelProps) {
     );
   }
   const { view, suggestions } = selected;
-  const { mission, verdict, reassignment } = view;
+  const { mission, verdict } = view;
 
   return (
     <aside
@@ -37,12 +35,9 @@ export function WhyPanel({ selected, headingRef, onAssign }: WhyPanelProps) {
           <StatusBadge status={verdict.status} />
         </div>
         <p>
-          {mission.from} → {mission.to} · {mission.truckId} ·{" "}
-          <span className="tabular-nums">{formatWindow(mission)} UTC</span>
+          <MissionWhere mission={mission} />
         </p>
-        {reassignment !== undefined && (
-          <p className="text-muted">{describeReassignment(reassignment, mission)}</p>
-        )}
+        <WhyReassigned view={view} />
       </div>
 
       <WhyReasons view={view} />

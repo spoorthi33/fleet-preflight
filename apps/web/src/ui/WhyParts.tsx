@@ -2,13 +2,36 @@ import type { Suggestion } from "@fleet-preflight/domain";
 import { useId } from "react";
 
 import type { MissionView } from "../board/board-state";
-import { describeDelay, describeQualification, describeReason } from "../board/describe";
+import {
+  describeDelay,
+  describeQualification,
+  describeReason,
+  describeReassignment,
+} from "../board/describe";
 import { formatWindow } from "../board/format";
 import { StatusShape } from "./status";
 
 /** True when the mission needs another truck: blocked or at risk. */
 export function needsTruck({ verdict }: MissionView): boolean {
   return verdict.status === "blocked" || verdict.status === "at-risk";
+}
+
+/** Route · truck · time (UTC), as inline content for the panel's line and a card's second line. */
+export function MissionWhere({ mission }: { readonly mission: MissionView["mission"] }) {
+  return (
+    <>
+      {mission.from} → {mission.to} · {mission.truckId} ·{" "}
+      <span className="tabular-nums">{formatWindow(mission)} UTC</span>
+    </>
+  );
+}
+
+/** "Reassigned from T-005" (or where it moved from), if the mission was moved tonight. */
+export function WhyReassigned({ view }: { readonly view: MissionView }) {
+  const { mission, reassignment } = view;
+  return reassignment === undefined ? null : (
+    <p className="text-muted">{describeReassignment(reassignment, mission)}</p>
+  );
 }
 
 /** "Why": every reason the rules gave, as sentences. Shared by the Why panel and the phone cards. */

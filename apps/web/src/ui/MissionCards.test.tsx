@@ -60,8 +60,15 @@ describe("MissionCards", () => {
     expect(found.filter(([, expanded]) => expanded === "true")).toEqual([["M-112", "true"]]);
   });
 
-  it("keeps Show and Hide out of the Ready heading's accessible name", () => {
-    expect(render()).toMatch(/<span aria-hidden="true"> · Show<\/span><\/span><\/button><\/h2>/);
+  it("names the Ready region by its count, and keeps Show in the button's name", () => {
+    const markup = render();
+    const ready = markup.slice(markup.lastIndexOf("<section"));
+    const labelId = /^<section aria-labelledby="([^"]+)"/.exec(ready)?.[1] ?? "";
+    // The label span holds only the count; " · Show" follows it inside the button.
+    const label = new RegExp(
+      `<span id="${labelId}">(<span[^>]*>\\d+</span>[^<]*)</span> · Show</span></button>`,
+    );
+    expect(text(label.exec(ready)?.[1] ?? "")).toBe("8 ready missions");
   });
 
   it("starts with Ready as one collapsed row and no ready cards", () => {

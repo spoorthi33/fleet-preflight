@@ -101,9 +101,11 @@ describe("assignments", () => {
       RAIN_SENSITIVE,
       { missionId: "M-112", truckId: "T-014" },
     ]);
-    expect(result.refused.map((each) => [each.assignment, each.refusal.reason])).toEqual([
-      [{ missionId: "M-112", truckId: "T-005" }, "same-truck"],
-      [RAIN_SENSITIVE, "not-qualified"],
+    expect(
+      result.refused.map((each) => [each.position, each.assignment, each.refusal.reason]),
+    ).toEqual([
+      [0, { missionId: "M-112", truckId: "T-005" }, "same-truck"],
+      [1, RAIN_SENSITIVE, "not-qualified"],
     ]);
     expect(result.night.missions.find((each) => each.id === "M-112")?.truckId).toBe("T-014");
   });

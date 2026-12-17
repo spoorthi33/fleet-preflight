@@ -3,7 +3,9 @@
   "compilerOptions": {
     "lib": ["es2025", "esnext.temporal", "dom", "dom.iterable"],
     "jsx": "react-jsx",
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    // Vite treats every file as a module; main.tsx needs that for top-level await.
+    "moduleDetection": "force"
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts"]
 }

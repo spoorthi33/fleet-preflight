@@ -1,16 +1,6 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-
-import { App } from "./App";
-import "./index.css";
-
-const root = document.getElementById("root");
-if (root === null) {
-  throw new Error("Missing #root element in index.html");
+// Safari doesn't ship Temporal yet. The domain and sim packages create Temporal values when they
+// load, so the polyfill goes in first and the app is imported only after it.
+if (!("Temporal" in globalThis)) {
+  await import("temporal-polyfill/global");
 }
-
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+await import("./mount");

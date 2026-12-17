@@ -32,6 +32,8 @@ export type Refusal = Exclude<Assignment, { readonly ok: true }>;
 
 export interface RefusedReassign {
   readonly assignment: Reassign;
+  /** Its place in the board's assignments, counted from 0. */
+  readonly position: number;
   readonly refusal: Refusal;
 }
 
@@ -91,12 +93,12 @@ export function replay(
 ): { readonly night: Night; readonly refused: readonly RefusedReassign[] } {
   let current = night;
   const refused: RefusedReassign[] = [];
-  for (const assignment of assignments) {
+  for (const [position, assignment] of assignments.entries()) {
     const result = assign(current, assignment.missionId, assignment.truckId);
     if (result.ok) {
       current = result.night;
     } else {
-      refused.push({ assignment, refusal: result });
+      refused.push({ assignment, position, refusal: result });
     }
   }
   return { night: current, refused };

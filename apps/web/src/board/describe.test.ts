@@ -127,13 +127,16 @@ describe("describeRefusal", () => {
     ["truck-unknown", "Truck T-004 isn't in tonight's data."],
     ["same-truck", "M-101 is already on T-004."],
   ] as const)("words %s", (reason, sentence) => {
-    expect(describeRefusal({ assignment, refusal: { ok: false, reason } })).toBe(sentence);
+    expect(describeRefusal({ assignment, position: 0, refusal: { ok: false, reason } })).toBe(
+      sentence,
+    );
   });
 
   it("words not-qualified with every reason, about the truck asked for", () => {
     expect(
       describeRefusal({
         assignment,
+        position: 0,
         refusal: {
           ok: false,
           reason: "not-qualified",

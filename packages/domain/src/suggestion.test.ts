@@ -146,6 +146,20 @@ describe("suggestions", () => {
     expect(t9?.delay.total("minutes")).toBe(135);
   });
 
+  it("breaks a tie on start and end by mission id, whatever order the night lists them in", () => {
+    // Found by the property test with numRuns 20000 (seed 2143503465): two missions on one truck
+    // with the same window gave a location that depended on their order in the night.
+    const ma = mission("MA", "T7", "19:00", "20:30", { from: "Larkfield", to: "Stonebridge" });
+    const mb = mission("MB", "T7", "19:00", "20:30", { from: "Larkfield", to: "Willowmere" });
+    for (const missions of [
+      [ma, mb],
+      [mb, ma],
+    ]) {
+      const tonight = withCandidates({ trucks: [truck("T7", { rainCleared: true })], missions });
+      expect(suggestionFor(tonight, "T7")?.qualifies.location).toBe("Willowmere");
+    }
+  });
+
   it("the delay shifts the whole window", () => {
     const t3 = suggestionFor(workedExample, "T3");
     expect(t3?.start.toString()).toBe(at("22:15").toString());
@@ -191,6 +205,20 @@ describe("suggestions", () => {
       missions: [mission("M6", "T6", "02:00", "03:00", { from: "Willowmere", to: "Stonebridge" })],
     });
     expect(suggestionFor(tonight, "T6")).toBeUndefined();
+  });
+
+  it("checks every next mission that starts at the same time, whatever order the night lists them in", () => {
+    // M1 ends at Stonebridge at 01:15. MA leaves Stonebridge at 02:00 (45 min, enough turnaround);
+    // MB leaves Willowmere at 02:00 (needs 75 min). T7 can't reach MB, so it can't take M1.
+    const ma = mission("MA", "T7", "02:00", "03:00", { from: "Stonebridge", to: "Larkfield" });
+    const mb = mission("MB", "T7", "02:00", "03:00", { from: "Willowmere", to: "Larkfield" });
+    for (const missions of [
+      [ma, mb],
+      [mb, ma],
+    ]) {
+      const tonight = withCandidates({ trucks: [truck("T7", { rainCleared: true })], missions });
+      expect(suggestionFor(tonight, "T7")).toBeUndefined();
+    }
   });
 
   it("allows a next mission at another terminal starting exactly at end + 30 + 45", () => {

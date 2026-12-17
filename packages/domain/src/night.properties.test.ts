@@ -13,6 +13,28 @@ import { evaluateNight } from "./verdict";
 
 // fast-check picks a random seed and prints { seed, path } on failure; pass them to fc.assert to replay.
 
+function compareIds(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Every public answer about a night, keyed by ids rather than by the order the night lists things in. */
+function answersById(of: Night): unknown {
+  const missionIds = of.missions.map((m) => m.id).toSorted(compareIds);
+  const truckIds = of.trucks.map((t) => t.id).toSorted(compareIds);
+  const verdicts = (tonight: Night) =>
+    evaluateNight(tonight).toSorted((a, b) => compareIds(a.missionId, b.missionId));
+  return plain({
+    verdicts: verdicts(of),
+    suggestions: missionIds.map((id) => suggestTrucks(of, id)),
+    assignments: missionIds.flatMap((missionId) =>
+      truckIds.map((truckId) => {
+        const result = assign(of, missionId, truckId);
+        return result.ok ? { ok: true, verdicts: verdicts(result.night) } : result;
+      }),
+    ),
+  });
+}
+
 const SEVERITY: Record<Status, number> = { ready: 0, reassigned: 0, "at-risk": 1, blocked: 2 };
 
 function suggestionsFor(of: Night, missionId: string): readonly Suggestion[] {
@@ -40,6 +62,24 @@ describe("night properties", () => {
         expect(plain(frozen)).toEqual(before);
         expect(second).toEqual(first);
       }),
+    );
+  });
+
+  it("the order a night lists its missions and trucks in never changes an answer", () => {
+    fc.assert(
+      fc.property(
+        nightArbitrary.chain((generated) =>
+          fc.tuple(
+            fc.constant(generated),
+            fc.shuffledSubarray([...generated.missions], { minLength: generated.missions.length }),
+            fc.shuffledSubarray([...generated.trucks], { minLength: generated.trucks.length }),
+          ),
+        ),
+        ([generated, missions, trucks]) => {
+          const reordered = { ...generated, missions, trucks };
+          expect(answersById(reordered)).toEqual(answersById(generated));
+        },
+      ),
     );
   });
 
@@ -139,7 +179,8 @@ describe("night properties", () => {
               .toSorted(
                 (a, b) =>
                   Temporal.Instant.compare(a.start, b.start) ||
-                  Temporal.Instant.compare(a.end, b.end),
+                  Temporal.Instant.compare(a.end, b.end) ||
+                  (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
               )
               .at(-1);
             const startTerminal = generated.trucks.find(

@@ -2,6 +2,34 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-17: P0-8 phone view
+
+- Below 1024 px the List view is now cards grouped by status: Blocked, At risk, Reassigned, then
+  Ready collapsed to one row ("8 ready missions · Show"). Empty groups are left out. The grouping is
+  a pure function, `missionGroups`, tested in Node.
+- A card is a button with `aria-expanded`. Opening one selects that mission and shows the Why
+  panel's reasons and trucks in place. Those parts moved to `WhyParts.tsx`, so the panel and the
+  cards share one copy of the wording. Only the selected mission's card is open; tapping it again
+  closes it and clears the selection.
+- The separate Why panel isn't rendered below 1024 px. A mission picked in the Network view's fleet
+  table switches to List with its card open and focused.
+- Ready opens by itself while it holds the selected mission, so the open card is never hidden.
+- After Assign the mission moves to Reassigned and its card is rendered again in that group; focus
+  goes back to the card's button through a map of card buttons by mission id.
+- Surprise: one `pnpm test` run failed once and then passed every time. A one-off property run with
+  `numRuns: 20000` found it after 13,220 runs (seed 2143503465): when a truck has two missions with
+  the same start and end, the suggestion's location depended on the order the night listed them
+  in. The rule now breaks that tie by the higher mission id (`docs/rules.md`, suggestions step 1),
+  with an example test that tries both orders. The same seed and a fresh one at 20,000 runs pass.
+  Review then found the same order dependence in the next-mission check (two missions starting
+  together). A fixed tie-break would still ignore one of them, so now every mission that starts at
+  that time must be reachable. A new property shuffles a night's missions and trucks and checks
+  every answer is the same; it failed within 4 runs on the order of R3 reasons, so `missionsOn` now
+  returns a truck's missions in time order. All eight properties pass at 20,000 runs.
+- Checked with Playwright 1.66.0 (outside the repo) at 390 and 1440 px, light: no horizontal
+  scroll, focus stays on the M-112 card after Assign, Show and Hide on Ready, the Network jump, the
+  table unchanged at 1440, and no console errors.
+
 ## 2026-12-17: P0-7 explain the night
 
 - A first-time visitor now gets an intro note under the toolbar, counted from the night ("10

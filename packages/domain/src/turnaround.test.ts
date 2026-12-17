@@ -17,6 +17,21 @@ describe("R3 one job at a time", () => {
     expect(verdictOf(tonight, "M4").status).toBe("blocked");
   });
 
+  it("lists its reasons in time order, whatever order the night lists the missions in", () => {
+    const m3 = mission("M3", "T3", "22:00", "23:30");
+    const m5 = mission("M5", "T3", "23:40", "00:30");
+    const m4 = mission("M4", "T3", "21:00", "22:10");
+    for (const missions of [
+      [m3, m5, m4],
+      [m5, m4, m3],
+    ]) {
+      const others = verdictOf(tonightWith(missions), "M3").blocking.map((reason) =>
+        reason.code === "turnaround-too-short" ? reason.otherMissionId : reason.code,
+      );
+      expect(others).toEqual(["M4", "M5"]);
+    }
+  });
+
   it("reason names the other mission and the gap", () => {
     const tonight = tonightWith([
       mission("M3", "T3", "22:00", "23:30"),

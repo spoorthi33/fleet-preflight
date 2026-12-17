@@ -86,7 +86,8 @@ export function setRain(state: BoardState, rainOnCorridorA: boolean): BoardState
   return { ...state, rainOnCorridorA };
 }
 
-export function selectMission(state: BoardState, missionId: string): BoardState {
+/** `undefined` clears the selection, as when the open phone card is closed. */
+export function selectMission(state: BoardState, missionId: string | undefined): BoardState {
   return { ...state, selectedMissionId: missionId };
 }
 
@@ -151,17 +152,45 @@ export function deriveBoard(state: BoardState): Board {
   return { night, missions, refused, counts: countByStatus(missions), selected };
 }
 
-function byUrgency(a: MissionView, b: MissionView): number {
+function byStart(a: MissionView, b: MissionView): number {
   return (
-    STATUSES.indexOf(a.verdict.status) - STATUSES.indexOf(b.verdict.status) ||
     Temporal.Instant.compare(a.mission.start, b.mission.start) ||
     (a.mission.id < b.mission.id ? -1 : a.mission.id > b.mission.id ? 1 : 0)
   );
 }
 
+function byUrgency(a: MissionView, b: MissionView): number {
+  return STATUSES.indexOf(a.verdict.status) - STATUSES.indexOf(b.verdict.status) || byStart(a, b);
+}
+
 /** The mission table: blocked, at risk, reassigned, ready, then by start time and id. */
 export function listRows(board: Board): readonly MissionView[] {
   return board.missions.toSorted(byUrgency);
+}
+
+/** One status group in the phone list. */
+export interface MissionGroup {
+  readonly status: Status;
+  /** By start time, then id. */
+  readonly missions: readonly MissionView[];
+  /** Shown as one row with a count instead of its cards. Only Ready can be. */
+  readonly collapsed: boolean;
+}
+
+/**
+ * The phone list: one group per status, most urgent first, empty groups left out. Ready is
+ * collapsed unless the dispatcher opened it or the selected mission is in it.
+ */
+export function missionGroups(
+  board: Board,
+  { readyShown }: { readonly readyShown: boolean },
+): readonly MissionGroup[] {
+  const selectedStatus = board.selected?.view.verdict.status;
+  return STATUSES.map((status) => ({
+    status,
+    missions: board.missions.filter((view) => view.verdict.status === status).toSorted(byStart),
+    collapsed: status === "ready" && !readyShown && selectedStatus !== "ready",
+  })).filter((group) => group.missions.length > 0);
 }
 
 function isInRain(night: Night, mission: Mission): boolean {
@@ -178,4 +207,35 @@ export function timelineRows(board: Board): readonly TruckRow[] {
       .toSorted((a, b) => Temporal.Instant.compare(a.mission.start, b.mission.start))
       .map((view) => ({ view, inRain: isInRain(board.night, view.mission) })),
   }));
+}
+
+/** What the phone list has open: the selected mission's card, and whether Ready was opened. */
+export interface PhoneList {
+  readonly selectedMissionId: string | undefined;
+  readonly readyShown: boolean;
+}
+
+function readyHoldsSelection(board: Board): boolean {
+  return board.selected?.view.verdict.status === "ready";
+}
+
+/**
+ * Tapping a card opens it, or closes it if it is the open one. If Ready was open only because it
+ * held the selection, it stays open, so cards don't vanish from under the user.
+ */
+export function toggleCard(board: Board, readyShown: boolean, missionId: string): PhoneList {
+  const openId = board.selected?.view.mission.id;
+  return {
+    selectedMissionId: missionId === openId ? undefined : missionId,
+    readyShown: readyShown || readyHoldsSelection(board),
+  };
+}
+
+/** Show or Hide on Ready. Hide also closes the open card if it is in Ready. */
+export function toggleReady(board: Board, readyShown: boolean): PhoneList {
+  const openId = board.selected?.view.mission.id;
+  if (!readyShown && !readyHoldsSelection(board)) {
+    return { selectedMissionId: openId, readyShown: true };
+  }
+  return { selectedMissionId: readyHoldsSelection(board) ? undefined : openId, readyShown: false };
 }

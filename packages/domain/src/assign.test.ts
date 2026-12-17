@@ -73,6 +73,33 @@ describe("assign", () => {
     expect(assign(tonight(), "M1", "T1")).toEqual({ ok: false, reason: "same-truck" });
   });
 
+  it("refuses a truck that could not reach its next mission", () => {
+    const base = tonight();
+    const busy = night({
+      ...base,
+      trucks: [...base.trucks, truck("T6", { rainCleared: true })],
+      missions: [
+        ...base.missions,
+        mission("M6", "T6", "02:00", "03:00", { from: "Ridgeway", to: "Harbor" }),
+      ],
+    });
+    expect(plain(assign(busy, "M1", "T6"))).toEqual(
+      plain({
+        ok: false,
+        reason: "not-qualified",
+        blocking: [
+          {
+            code: "next-mission-unreachable",
+            nextMissionId: "M6",
+            from: "Harbor",
+            to: "Ridgeway",
+            gap: Temporal.Duration.from({ minutes: 45 }),
+          },
+        ],
+      }),
+    );
+  });
+
   it("refuses a truck that does not qualify, with the reasons", () => {
     expect(plain(assign(tonight(), "M1", "T5"))).toEqual(
       plain({

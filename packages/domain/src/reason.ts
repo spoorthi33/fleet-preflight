@@ -18,6 +18,17 @@ export type BlockingReason =
       readonly otherMissionId: string;
       readonly gap: Temporal.Duration;
     }
+  /**
+   * Suggestions and assign only: after the moved mission ends at `from`, the truck's next mission
+   * starts at `to` sooner than TURNAROUND + REPOSITION. `gap` is the time between them.
+   */
+  | {
+      readonly code: "next-mission-unreachable";
+      readonly nextMissionId: string;
+      readonly from: Terminal;
+      readonly to: Terminal;
+      readonly gap: Temporal.Duration;
+    }
   /** The lane has no corridor in the night's data. */
   | { readonly code: "lane-unknown"; readonly from: Terminal; readonly to: Terminal }
   /** The mission's truck is not in the night's data. */

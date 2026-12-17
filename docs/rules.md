@@ -113,8 +113,19 @@ For one mission, every other truck is tried in turn:
    Because free time is never before `now`, a suggestion never starts in the past. If the mission's start
    has already passed, the delay is greater than 0.
 4. **Check.** The truck is skipped if the moved window breaks R1, R2 or R3 on that truck. R3 also covers
-   its next mission; the truck's other missions are never moved. At-risk reasons don't skip a truck; they
-   are returned with the suggestion.
+   its next mission; the truck's other missions are never moved. The truck is also skipped if it could
+   not reach its next mission (`next-mission-unreachable`): when that mission starts at a different
+   terminal from this mission's `to`, it must start at least 30 + 45 minutes (TURNAROUND + REPOSITION)
+   after this mission ends. At-risk reasons don't skip a truck; they are returned with the suggestion.
+
+Suggestions and assign check that the truck can make it on both sides: step 2 adds the reposition before
+the mission, and step 4 checks the way to the next one. They do this because they create new plans.
+Missions already planned keep the R3 simplification: R3 looks only at time, not at where the truck is.
+
+**Reachability example.** T6 is rain-cleared, starts at Northgate, and has M6 Ridgeway → Harbor at 02:00.
+M1 (Northgate → Harbor, 21:30 → 01:15) would end at Harbor 45 minutes before M6. That passes R3, but the
+truck needs until 01:15 + 30 + 45 = 02:30 to be at Ridgeway, so T6 is skipped. If M6 started at 02:30,
+T6 would qualify; if M6 started from Harbor, 30 minutes would be enough.
 
 Trucks are ranked by delay (shortest first), then pass margin (time from the moved end to the pass
 running out, longest first), then truck id. At most 3 are returned. Each has the truck id, delay, new
@@ -148,7 +159,8 @@ at 23:45: delay 2 h 15 min.
 the truck, shifted by the same delay a suggestion would show, and the reassignment is recorded with the
 truck it left. Any earlier record for that mission is replaced. It works for any truck that qualifies,
 even one outside the top 3. It refuses, as a value, when the mission or truck is unknown, the truck is
-the mission's current truck, or the move would break R1, R2 or R3 (`not-qualified`, with the reasons).
+the mission's current truck, or the move would break R1, R2 or R3 or leave the truck unable to reach its next mission
+(`not-qualified`, with the reasons).
 
 Example: assigning M1 to T3 gives a night where M1 is on T3, 22:15 → 02:00, recorded as moved from T1.
 M1's status is now **reassigned**.

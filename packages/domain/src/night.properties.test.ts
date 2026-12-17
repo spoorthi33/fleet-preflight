@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { assign } from "./assign";
 import type { Night } from "./night";
 import { nightArbitrary } from "./night.arbitrary";
+import { nextMissionBlocking } from "./placement";
 import { codes, deepFreeze, plain, verdictOf } from "./night.fixture";
 import type { Suggestion } from "./suggestion";
 import { suggestTrucks } from "./suggestion";
@@ -93,7 +94,7 @@ describe("night properties", () => {
     );
   });
 
-  it("assigning any suggestion leaves the mission not blocked and adds no R3 conflict", () => {
+  it("assigning any suggestion leaves the mission not blocked, reachable both ways, no R3 conflict", () => {
     fc.assert(
       fc.property(nightArbitrary, (generated) => {
         for (const m of generated.missions) {
@@ -102,6 +103,10 @@ describe("night properties", () => {
             expect(result.ok).toBe(true);
             if (!result.ok) continue;
             expect(verdictOf(result.night, m.id).status).not.toBe("blocked");
+            const moved = result.night.missions.find((each) => each.id === m.id);
+            expect(
+              moved && nextMissionBlocking(result.night, moved, suggestion.truckId, moved),
+            ).toEqual([]);
             for (const other of result.night.missions) {
               if (other.truckId !== suggestion.truckId) continue;
               const conflicts = verdictOf(result.night, other.id).blocking.filter(

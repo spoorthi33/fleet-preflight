@@ -1,8 +1,9 @@
 import { REPOSITION, TURNAROUND } from "./margins";
 import type { Mission, Night, Terminal, Truck } from "./night";
 import { missionsOn } from "./night";
+import type { BlockingReason } from "./reason";
 import type { TimeWindow } from "./time-window";
-import { latest, minutesBetween } from "./time-window";
+import { gapBetween, isShorterThan, latest, minutesBetween } from "./time-window";
 
 /** Where a truck could run a mission, and why there. */
 interface Placement {
@@ -66,4 +67,43 @@ export function placeOnTruck(night: Night, mission: Mission, truck: Truck): Plac
     }
     after = next;
   }
+}
+
+const TO_ANOTHER_TERMINAL = TURNAROUND.add(REPOSITION);
+
+/**
+ * The other side of a new plan: the truck's next mission after the moved window must be reachable.
+ * From the terminal where this mission ends, that needs TURNAROUND; from another terminal,
+ * TURNAROUND + REPOSITION. Planned missions are not checked this way (R3 looks only at time).
+ */
+export function nextMissionBlocking(
+  night: Night,
+  mission: Mission,
+  truckId: string,
+  window: TimeWindow,
+): BlockingReason[] {
+  let next: Mission | undefined;
+  for (const other of missionsOn(night, truckId)) {
+    if (other.id === mission.id || Temporal.Instant.compare(other.start, window.start) < 0) {
+      continue;
+    }
+    if (next === undefined || Temporal.Instant.compare(other.start, next.start) < 0) {
+      next = other;
+    }
+  }
+  if (next === undefined || next.from === mission.to) {
+    return [];
+  }
+  const gap = gapBetween(window, next);
+  return isShorterThan(gap, TO_ANOTHER_TERMINAL)
+    ? [
+        {
+          code: "next-mission-unreachable",
+          nextMissionId: next.id,
+          from: mission.to,
+          to: next.from,
+          gap,
+        },
+      ]
+    : [];
 }

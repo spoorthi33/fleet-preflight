@@ -1,7 +1,7 @@
 import type { Mission, Night, Terminal, Truck } from "./night";
 import { missionOf } from "./night";
 import { passMargin } from "./pass";
-import { placeOnTruck } from "./placement";
+import { nextMissionBlocking, placeOnTruck } from "./placement";
 import type { BlockingReason, RiskReason } from "./reason";
 import { checkPlacement } from "./verdict";
 
@@ -30,7 +30,10 @@ export type Suggestions =
 
 const MOST_SUGGESTIONS = 3;
 
-/** Places the mission on the truck and checks R1-R3 there. At-risk reasons are kept. */
+/**
+ * Places the mission on the truck and checks R1-R3 there, plus that the truck can still reach its
+ * next mission. At-risk reasons are kept.
+ */
 export function qualify(
   night: Night,
   mission: Mission,
@@ -39,7 +42,12 @@ export function qualify(
   | { readonly ok: true; readonly suggestion: Suggestion }
   | { readonly ok: false; readonly blocking: readonly BlockingReason[] } {
   const placement = placeOnTruck(night, mission, truck);
-  const { blocking, risks } = checkPlacement(night, mission, truck.id, placement.window);
+  const checked = checkPlacement(night, mission, truck.id, placement.window);
+  const blocking = [
+    ...checked.blocking,
+    ...nextMissionBlocking(night, mission, truck.id, placement.window),
+  ];
+  const risks = checked.risks;
   if (blocking.length > 0) {
     return { ok: false, blocking };
   }

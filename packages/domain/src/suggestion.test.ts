@@ -183,6 +183,32 @@ describe("suggestions", () => {
     expect(suggestionFor(tonight, "T3")).toBeUndefined();
   });
 
+  it("skips a truck that could not reach its next mission at another terminal", () => {
+    // M1 ends at Harbor at 01:15; M6 starts at Ridgeway at 02:00. The 45 min gap passes R3, but
+    // the truck needs 01:15 + 30 + 45 = 02:30.
+    const tonight = withCandidates({
+      trucks: [truck("T6", { rainCleared: true })],
+      missions: [mission("M6", "T6", "02:00", "03:00", { from: "Ridgeway", to: "Harbor" })],
+    });
+    expect(suggestionFor(tonight, "T6")).toBeUndefined();
+  });
+
+  it("allows a next mission at another terminal starting exactly at end + 30 + 45", () => {
+    const tonight = withCandidates({
+      trucks: [truck("T6", { rainCleared: true })],
+      missions: [mission("M6", "T6", "02:30", "03:30", { from: "Ridgeway", to: "Harbor" })],
+    });
+    expect(suggestionFor(tonight, "T6")?.delay.total("minutes")).toBe(0);
+  });
+
+  it("a next mission from the same terminal needs only the turnaround", () => {
+    const tonight = withCandidates({
+      trucks: [truck("T6", { rainCleared: true })],
+      missions: [mission("M6", "T6", "01:45", "03:00", { from: "Harbor", to: "Ridgeway" })],
+    });
+    expect(suggestionFor(tonight, "T6")?.delay.total("minutes")).toBe(0);
+  });
+
   it("keeps an at-risk truck, with its risks", () => {
     const t4 = suggestionFor(workedExample, "T4");
     expect(plain(t4?.risks)).toEqual(

@@ -102,7 +102,9 @@ function Group({ group, onToggleReady, renderCard }: GroupProps) {
             <StatusShape status={status} />
             <span>
               <span className="tabular-nums">{count}</span> ready{" "}
-              {count === 1 ? "mission" : "missions"} · {collapsed ? "Show" : "Hide"}
+              {count === 1 ? "mission" : "missions"}
+              {/* aria-expanded says it; keep the action out of the heading's name. */}
+              <span aria-hidden="true"> · {collapsed ? "Show" : "Hide"}</span>
             </span>
           </button>
         </h2>

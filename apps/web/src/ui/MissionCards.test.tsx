@@ -60,6 +60,10 @@ describe("MissionCards", () => {
     expect(found.filter(([, expanded]) => expanded === "true")).toEqual([["M-112", "true"]]);
   });
 
+  it("keeps Show and Hide out of the Ready heading's accessible name", () => {
+    expect(render()).toMatch(/<span aria-hidden="true"> · Show<\/span><\/span><\/button><\/h2>/);
+  });
+
   it("starts with Ready as one collapsed row and no ready cards", () => {
     const markup = render();
     expect(markup).toMatch(/<h2[^>]*><button[^>]*aria-expanded="false"/);

@@ -144,12 +144,15 @@ export function App() {
           lastFocused.current = event.target;
         }}
         onBlur={(event) => {
-          // Focus moved out of the board on purpose. A removed element blurs with no relatedTarget,
-          // and that is the case the effect above repairs, so keep it then.
-          const to = event.relatedTarget;
-          if (to !== null && !event.currentTarget.contains(to)) {
-            lastFocused.current = null;
-          }
+          // After the blur, an element still in the page lost focus on purpose (Tab, a click
+          // elsewhere, Safari's click on a button), so forget it. One that was removed is the case
+          // the effect above repairs, so keep it then.
+          const blurred = event.target;
+          queueMicrotask(() => {
+            if (blurred.isConnected && lastFocused.current === blurred) {
+              lastFocused.current = null;
+            }
+          });
         }}
       >
         <main className="flex min-w-0 flex-col gap-3">

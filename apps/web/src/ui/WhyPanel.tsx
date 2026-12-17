@@ -43,7 +43,8 @@ export function WhyPanel({ selected, headingRef, onAssign }: WhyPanelProps) {
           <StatusBadge status={verdict.status} />
         </div>
         <p>
-          {mission.from} → {mission.to} · {mission.truckId} · {formatWindow(mission)} UTC
+          {mission.from} → {mission.to} · {mission.truckId} ·{" "}
+          <span className="tabular-nums">{formatWindow(mission)} UTC</span>
         </p>
         {reassignment !== undefined && (
           <p className="text-muted">{describeReassignment(reassignment, mission)}</p>
@@ -83,12 +84,12 @@ export function WhyPanel({ selected, headingRef, onAssign }: WhyPanelProps) {
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="font-semibold">{suggestion.truckId}</span>
-                    <span>
+                    <span className="tabular-nums">
                       {describeDelay(suggestion.delay)} ·{" "}
                       {formatWindow({ start: suggestion.start, end: suggestion.end })}
                     </span>
                   </div>
-                  <p className="text-muted">{describeQualification(suggestion)}</p>
+                  <p className="text-muted tabular-nums">{describeQualification(suggestion)}</p>
                   {suggestion.risks.length > 0 && (
                     <ul className="flex flex-col gap-1">
                       {suggestion.risks.map((risk) => (

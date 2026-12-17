@@ -29,7 +29,7 @@ export function TopBar({
     <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border bg-surface px-4 py-3">
       <div>
         <h1 className="text-base font-semibold">Fleet Preflight</h1>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted tabular-nums">
           {formatNight(span)} · now {formatTime(now)}
         </p>
       </div>
@@ -38,7 +38,7 @@ export function TopBar({
         {STATUSES.map((status) => (
           <li key={status} className="flex items-center gap-1.5">
             <StatusShape status={status} />
-            <span className="font-semibold">{counts[status]}</span>
+            <span className="font-semibold tabular-nums">{counts[status]}</span>
             <span className="text-muted">{statusLabel(status)}</span>
           </li>
         ))}

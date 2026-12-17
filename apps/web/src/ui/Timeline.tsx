@@ -96,7 +96,7 @@ export function Timeline({ rows, rain, span, now, selectedMissionId, onSelect }:
         <div className="relative min-w-[56rem] pb-6">
           <div
             aria-hidden="true"
-            className="relative h-7 border-b border-border text-xs text-muted"
+            className="relative h-7 border-b border-border text-xs text-muted tabular-nums"
           >
             {hours.map((hour, index) => (
               <span
@@ -121,7 +121,11 @@ export function Timeline({ rows, rain, span, now, selectedMissionId, onSelect }:
                   className="absolute top-0.5 bottom-0.5 flex items-center overflow-hidden border-x border-dashed border-rain-edge bg-rain-band px-1.5 text-[0.6875rem] whitespace-nowrap text-fg"
                   style={{ left: onRow(place.left), width: trackWidth(place.width) }}
                 >
-                  Rain · Corridor {window.corridor} {formatWindow(window)}
+                  {/* One flex item, so the space before the time isn't collapsed. */}
+                  <span>
+                    Rain · Corridor {window.corridor}{" "}
+                    <span className="tabular-nums">{formatWindow(window)}</span>
+                  </span>
                 </p>
               </div>
             );
@@ -170,7 +174,7 @@ export function Timeline({ rows, rain, span, now, selectedMissionId, onSelect }:
             className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-accent"
             style={{ left: onRow(xPercent(now, span)) }}
           >
-            <span className="absolute bottom-1 left-1 rounded bg-accent px-1 text-[0.6875rem] font-semibold whitespace-nowrap text-surface">
+            <span className="absolute bottom-1 left-1 rounded bg-accent px-1 text-[0.6875rem] font-semibold whitespace-nowrap text-surface tabular-nums">
               Now {formatTime(now)}
             </span>
           </div>

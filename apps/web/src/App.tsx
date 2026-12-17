@@ -16,6 +16,7 @@ import { timelineSpan } from "./board/timeline-scale";
 import { readIntroClosed, saveIntroClosed } from "./intro";
 import { browserStorage } from "./theme";
 import { IntroNote } from "./ui/IntroNote";
+import { MissionCards } from "./ui/MissionCards";
 import { MissionTable } from "./ui/MissionTable";
 import { NetworkView } from "./ui/NetworkView";
 import { RefusedNotice } from "./ui/RefusedNotice";
@@ -37,13 +38,20 @@ export function App() {
   const panelHeading = useRef<HTMLHeadingElement>(null);
   const networkHeading = useRef<HTMLHeadingElement>(null);
   const viewSwitch = useRef<HTMLFieldSetElement>(null);
+  const cardButtons = useRef(new Map<string, HTMLButtonElement>());
   const board = deriveBoard(state);
 
-  const select = (missionId: string) => setState((current) => selectMission(current, missionId));
+  const select = (missionId: string | undefined) =>
+    setState((current) => selectMission(current, missionId));
   const assignTruck = (missionId: string, truckId: string) => {
     setState((current) => addAssignment(current, missionId, truckId));
     // The Assign button goes away with the new suggestions; keep focus in the panel.
     panelHeading.current?.focus();
+  };
+  const assignFromCard = (missionId: string, truckId: string) => {
+    // The card moves to another group and is drawn again; render it, then focus it.
+    flushSync(() => setState((current) => addAssignment(current, missionId, truckId)));
+    cardButtons.current.get(missionId)?.focus();
   };
 
   const seeNetwork = () => {
@@ -110,16 +118,26 @@ export function App() {
               headingRef={networkHeading}
             />
           )}
-          {shown === "list" && (
-            <MissionTable
-              rows={listRows(board)}
-              selectedMissionId={state.selectedMissionId}
-              onSelect={select}
-            />
-          )}
+          {shown === "list" &&
+            (wide ? (
+              <MissionTable
+                rows={listRows(board)}
+                selectedMissionId={state.selectedMissionId}
+                onSelect={select}
+              />
+            ) : (
+              <MissionCards
+                board={board}
+                cardButtons={cardButtons}
+                onToggle={select}
+                onAssign={assignFromCard}
+              />
+            ))}
         </main>
 
-        <WhyPanel selected={board.selected} headingRef={panelHeading} onAssign={assignTruck} />
+        {wide && (
+          <WhyPanel selected={board.selected} headingRef={panelHeading} onAssign={assignTruck} />
+        )}
       </div>
     </div>
   );

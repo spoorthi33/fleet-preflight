@@ -13,8 +13,8 @@ const VIEWS: readonly ViewOption[] = [
   { view: "network", label: "Network" },
 ];
 
-/** Same width as Tailwind's `lg`. */
-export const WIDE_QUERY = "(min-width: 1024px)";
+/** Tailwind's `lg` (64rem, 1024px at the default font size), in the same unit so the two agree. */
+export const WIDE_QUERY = "(min-width: 64rem)";
 
 /** The views the switch offers: no timeline on a narrow screen. */
 export function viewsFor(wide: boolean): readonly ViewOption[] {

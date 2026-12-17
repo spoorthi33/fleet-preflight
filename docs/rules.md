@@ -6,11 +6,11 @@ listed in [assumptions.md](assumptions.md).
 
 ## Words
 
-- **Terminal:** Northgate, Harbor, Ridgeway, Mesa, Cedar Point.
+- **Terminal:** Larkfield, Stonebridge, Willowmere, Pinecrest, Kettle Rock.
 - **Corridor:** a stretch of road, A to E. Weather is forecast per corridor.
 - **Lane:** a route between two terminals. Each lane runs over one corridor, looked up in the night's
-  data. A lane works in both directions: Harbor → Northgate uses the same corridor as Northgate →
-  Harbor.
+  data. A lane works in both directions: Stonebridge → Larkfield uses the same corridor as Larkfield →
+  Stonebridge.
 - **Truck:** id, whether it is cleared to drive in rain, the time its inspection pass runs out, and the
   terminal it starts the night at.
 - **Mission:** id, truck, from-terminal, to-terminal, start and end.
@@ -38,7 +38,7 @@ touch and negative when they overlap.
 Every reason that applies is reported, not just the first. A reason is data (a code and its facts), not
 a sentence ([ADR 0002](decisions/0002-reasons-are-data.md)).
 
-The examples are all on the night of 2026-12-16. Times after midnight are on 12-17. Northgate ↔ Harbor
+The examples are all on the night of 2026-12-16. Times after midnight are on 12-17. Larkfield ↔ Stonebridge
 runs over corridor A.
 
 ### Blocked
@@ -57,7 +57,7 @@ Each mission of the pair gets a reason naming the other.
 the night's data. The mission is blocked rather than shown as ready.
 
 **Worked example (R1 and R2).** Truck T1 is not rain-cleared and its pass is valid until 00:40. It has
-mission M1, Northgate → Harbor (corridor A), 21:30 → 01:15. Rain on corridor A runs 21:00 → 03:00.
+mission M1, Larkfield → Stonebridge (corridor A), 21:30 → 01:15. Rain on corridor A runs 21:00 → 03:00.
 
 - R1: the rain [21:00, 03:00) and the mission [21:30, 01:15) overlap, because 21:00 is before 01:15 and
   21:30 is before 03:00. T1 is not rain-cleared, so this is a reason: `rain-not-cleared`, corridor A,
@@ -124,10 +124,10 @@ Suggestions and assign check that the truck can make it on both sides: step 2 ad
 the mission, and step 4 checks the way to the next one. They do this because they create new plans.
 Missions already planned keep the R3 simplification: R3 looks only at time, not at where the truck is.
 
-**Reachability example.** T6 is rain-cleared, starts at Northgate, and has M6 Ridgeway → Harbor at 02:00.
-M1 (Northgate → Harbor, 21:30 → 01:15) would end at Harbor 45 minutes before M6. That passes R3, but the
-truck needs until 01:15 + 30 + 45 = 02:30 to be at Ridgeway, so T6 is skipped. If M6 started at 02:30,
-T6 would qualify; if M6 started from Harbor, 30 minutes would be enough.
+**Reachability example.** T6 is rain-cleared, starts at Larkfield, and has M6 Willowmere → Stonebridge at 02:00.
+M1 (Larkfield → Stonebridge, 21:30 → 01:15) would end at Stonebridge 45 minutes before M6. That passes R3, but the
+truck needs until 01:15 + 30 + 45 = 02:30 to be at Willowmere, so T6 is skipped. If M6 started at 02:30,
+T6 would qualify; if M6 started from Stonebridge, 30 minutes would be enough.
 
 Trucks are ranked by delay (shortest first), then pass margin (time from the moved end to the pass
 running out, longest first), then truck id. At most 3 are returned. Each has the truck id, delay, new
@@ -136,12 +136,12 @@ repositions, whether it is rain-cleared, its pass time and pass margin.
 
 **Worked example.** M1 from the example above is blocked on T1. `now` is 18:00.
 
-- T2: rain-cleared, pass until 08:00, starts at Northgate, no missions. Free from 18:00 at Northgate (the
+- T2: rain-cleared, pass until 08:00, starts at Larkfield, no missions. Free from 18:00 at Larkfield (the
   mission's `from`), so the earliest start is 21:30: delay 0, pass margin 6 h 45 min.
-- T3: rain-cleared, pass until 07:00, on mission Harbor → Northgate 20:00 → 21:45, still running at
-  21:30. It will be at Northgate, free at 22:15: delay 45 min, moved window 22:15 → 02:00, pass margin
+- T3: rain-cleared, pass until 07:00, on mission Stonebridge → Larkfield 20:00 → 21:45, still running at
+  21:30. It will be at Larkfield, free at 22:15: delay 45 min, moved window 22:15 → 02:00, pass margin
   5 h. The gap to its 21:45 end is exactly 30 minutes, so R3 is fine.
-- T4: rain-cleared, pass until 02:00, starts at Mesa, no missions. Free 18:00 + 45 min reposition =
+- T4: rain-cleared, pass until 02:00, starts at Pinecrest, no missions. Free 18:00 + 45 min reposition =
   18:45, so the earliest start is 21:30: delay 0, pass margin 45 min, at risk (`pass-expires-soon`).
 - T5: not rain-cleared. The rain on corridor A overlaps, so R1 skips it.
 - Ranked: T2 (delay 0, margin 6 h 45), T4 (delay 0, margin 45 min), T3 (delay 45 min).
@@ -149,10 +149,10 @@ repositions, whether it is rain-cleared, its pass time and pass margin.
 If `now` were 22:00 instead, T2 would be free from 22:00, so its delay would be 30 minutes (22:00 →
 01:45), not 0.
 
-**Repeating step 1.** With `now` at 23:00, truck T9 (rain-cleared, starts at Northgate) ran Northgate →
-Mesa 21:40 → 22:20. Looking only up to M1's planned 21:30 start, T9 seems to be at Northgate, free from
+**Repeating step 1.** With `now` at 23:00, truck T9 (rain-cleared, starts at Larkfield) ran Larkfield →
+Pinecrest 21:40 → 22:20. Looking only up to M1's planned 21:30 start, T9 seems to be at Larkfield, free from
 23:00. But that moves the start to 23:00, and T9's 21:40 mission starts before then, so T9 is really at
-Mesa. It is free at 23:00 (22:20 + 30 is earlier than `now`), and with the 45 min reposition it can start
+Pinecrest. It is free at 23:00 (22:20 + 30 is earlier than `now`), and with the 45 min reposition it can start
 at 23:45: delay 2 h 15 min.
 
 ## Assign
@@ -179,8 +179,8 @@ These are not intended and are tracked as issues.
 
 - **Suggestions can depend on the clock.** A truck whose next mission starts just after the planned
   start is skipped while `now` is before that mission, but offered once `now` has passed it. Example:
-  M1 is planned 21:30 → 01:15 and blocked on T1. T7 (rain-cleared, at Northgate) has Q, Harbor →
-  Northgate, 21:35 → 22:00. With `now` at 18:00, M1 at 21:30 overlaps Q, so R3 skips T7. With `now` at
+  M1 is planned 21:30 → 01:15 and blocked on T1. T7 (rain-cleared, at Larkfield) has Q, Stonebridge →
+  Larkfield, 21:35 → 22:00. With `now` at 18:00, M1 at 21:30 overlaps Q, so R3 skips T7. With `now` at
   21:36, placement follows Q and T7 is offered at 22:30 → 02:45 (delay 60 min). The intended rule is
   that each truck is offered at its first slot that fits, whenever you look: here 22:30 in both cases.
   [Issue #12](https://github.com/spoorthi33/fleet-preflight/issues/12).

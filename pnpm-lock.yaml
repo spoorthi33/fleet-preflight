@@ -269,10 +269,11 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/sim:
+    dependencies:
+      '@fleet-preflight/domain':
+        specifier: workspace:*
+        version: link:../domain
     devDependencies:
-      fast-check:
-        specifier: 4.11.0
-        version: 4.11.0
       typescript:
         specifier: 7.0.2
         version: 7.0.2

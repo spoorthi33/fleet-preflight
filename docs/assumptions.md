@@ -23,6 +23,22 @@ Filled in during task P0-3 (spec session). All names are fictional.
   (PASS_MARGIN). Estimate.
 - The four margins live in `packages/domain/src/margins.ts`. The rules are in [rules.md](rules.md).
 
+## Demo night (P0-5)
+
+Invented for the board; not measured or based on any real fleet. Defined in
+`packages/sim/src/demo-night.ts`.
+
+- Night: Thu 2026-12-17, 18:00 to Fri 06:00 UTC, seen at 20:40 (`now`).
+- Fleet: 10 trucks (T-001, T-003, T-004, T-005, T-007, T-008, T-009, T-010, T-011, T-014); 3 are
+  rain-cleared. 15 missions.
+- Terminals: 5, all fictional: Larkfield, Stonebridge, Willowmere, Pinecrest, Kettle Rock.
+- Corridors: 5, A to E. Lanes: A Larkfield-Stonebridge, B Willowmere-Pinecrest,
+  C Stonebridge-Kettle Rock, D Kettle Rock-Pinecrest and Kettle Rock-Willowmere,
+  E Willowmere-Larkfield.
+- Forecast: with rain on, corridor A 21:00 to 03:00. With rain off, no rain anywhere.
+- Mission times, passes and flags were picked so the rules give the story the board needs (4 blocked
+  with rain, 1 without); they are not rates or estimates.
+
 ## Simplifications (P0-4)
 
 - One time zone: all times are UTC.

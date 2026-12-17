@@ -2,6 +2,20 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-17: P0-5 the demo night
+
+- Renamed the fictional terminals: Larkfield, Stonebridge, Willowmere, Pinecrest, Kettle Rock.
+- `packages/sim` now holds one hand-written night, `demoNight({ rainOnCorridorA })`, in place of the
+  `truckIds` placeholder. No statuses are stored: the tests run the domain rules and check the story.
+  With rain on corridor A, 4 missions are blocked, 2 at risk and 1 reassigned; without rain, only
+  M-112 is blocked, by its pass. Assigning M-112 to the idle T-014 makes T-014 late for M-106.
+- Surprise: the P0-4 note that `toEqual` sees every `Temporal.Instant` as equal was wrong. Vitest
+  5.1.2 compares Instants with `.equals` and Durations by ISO text, so `PT60M` is not `PT1H`. A test
+  now pins that behaviour.
+- Bug caught by the tests: the time helper puts anything from 12:00 on the first day, so passes that
+  run out on Friday afternoon landed on Thursday and blocked most of the fleet. Pass times now name
+  Friday, and `at()` parses with `Temporal.PlainTime` and throws for any time outside 18:00-06:00.
+
 ## 2026-12-16: P0-4 the rules
 
 - `packages/domain` now answers three questions about one night: each mission's status (blocked, at
@@ -21,7 +35,9 @@ Newest first. What happened, what surprised me, what I'd do differently.
   Domain code now has its own tsconfig without tests (`process` is an error there), and
   `tsconfig.test.json` checks the tests.
 - Surprise: Vitest's `toEqual` sees every `Temporal.Instant` as equal (no own enumerable
-  properties). Tests compare through JSON or `.toString()` instead.
+  properties). Tests compare through JSON or `.toString()` instead. **Corrected in P0-5:** this was
+  wrong. Vitest 5.1.2 compares Instants with `.equals` and Durations by ISO text;
+  `temporal-equality.test.ts` pins it.
 - The first random-night generator was almost all blocked: passes ran out too early and R3 fired
   everywhere. I measured how often each reason came up across 1000 nights, then weighted corridor A and
   later pass times. Rain-near is still rare (8 in 1000 nights) because risks are checked only when

@@ -28,7 +28,7 @@ export interface BoardState {
   readonly selectedMissionId: string | undefined;
 }
 
-export type Refusal = Exclude<Assignment, { readonly ok: true }>;
+type Refusal = Exclude<Assignment, { readonly ok: true }>;
 
 export interface RefusedReassign {
   readonly assignment: Reassign;

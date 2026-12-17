@@ -1,5 +1,5 @@
 import { demoNightSpan } from "@fleet-preflight/sim";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import {
@@ -39,7 +39,24 @@ export function App() {
   const networkHeading = useRef<HTMLHeadingElement>(null);
   const viewSwitch = useRef<HTMLFieldSetElement>(null);
   const cardButtons = useRef(new Map<string, HTMLButtonElement>());
+  /** The last element focused in the board, to tell when it was removed while it had focus. */
+  const lastFocused = useRef<Element | null>(null);
   const board = deriveBoard(state);
+
+  // Crossing 1024px swaps the Why panel for the cards. If focus was in the part that went away,
+  // give it to the stand-in: the panel heading when widening, the open card when narrowing.
+  const selectedId = state.selectedMissionId;
+  useEffect(() => {
+    const last = lastFocused.current;
+    if (last === null || last.isConnected || document.activeElement !== document.body) {
+      return;
+    }
+    if (wide) {
+      panelHeading.current?.focus();
+    } else if (selectedId !== undefined) {
+      cardButtons.current.get(selectedId)?.focus();
+    }
+  }, [wide, selectedId]);
 
   const select = (missionId: string | undefined) =>
     setState((current) => selectMission(current, missionId));
@@ -54,6 +71,8 @@ export function App() {
     cardButtons.current.get(missionId)?.focus();
   };
   // Below 1024px there's no Why panel: a mission picked in the network opens as a card in the list.
+  // That makes List the chosen view, so widening the window afterwards shows the table, not the
+  // network: the dispatcher is working in the list by then.
   const selectFromNetwork = (missionId: string) => {
     if (wide) {
       select(missionId);
@@ -108,7 +127,12 @@ export function App() {
         />
       )}
 
-      <div className="grid gap-4 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div
+        className="grid gap-4 px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_24rem]"
+        onFocus={(event) => {
+          lastFocused.current = event.target;
+        }}
+      >
         <main className="flex min-w-0 flex-col gap-3">
           <RefusedNotice refused={board.refused} />
 

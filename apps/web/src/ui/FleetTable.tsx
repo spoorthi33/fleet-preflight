@@ -9,7 +9,10 @@ interface FleetTableProps {
   readonly onSelect: (missionId: string) => void;
 }
 
-/** Every truck, what it is cleared for, and its missions tonight. A mission opens in the panel. */
+/**
+ * Every truck, what it is cleared for, and its missions tonight. A mission opens in the Why panel,
+ * or below 1024px as its card in the List.
+ */
 export function FleetTable({ rows, selectedMissionId, onSelect }: FleetTableProps) {
   return (
     <div className="overflow-x-auto rounded border border-border bg-surface">

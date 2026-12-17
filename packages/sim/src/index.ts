@@ -1,1 +1,1 @@
-export { demoNight } from "./demo-night";
+export { demoNight, demoNightSpan } from "./demo-night";

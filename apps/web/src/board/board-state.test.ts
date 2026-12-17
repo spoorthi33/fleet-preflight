@@ -1,0 +1,197 @@
+import type { Status } from "@fleet-preflight/domain";
+import { evaluateNight } from "@fleet-preflight/domain";
+import { demoNight } from "@fleet-preflight/sim";
+import { describe, expect, it } from "vitest";
+
+import type { Board, BoardState } from "./board-state";
+import {
+  addAssignment,
+  deriveBoard,
+  initialBoardState,
+  listRows,
+  replay,
+  selectMission,
+  setRain,
+  timelineRows,
+} from "./board-state";
+
+function statusOf(board: Board, missionId: string): Status | undefined {
+  return board.missions.find((view) => view.mission.id === missionId)?.verdict.status;
+}
+
+function truckOf(board: Board, missionId: string): string | undefined {
+  return board.missions.find((view) => view.mission.id === missionId)?.mission.truckId;
+}
+
+// Works with rain off; with rain on, T-004's moved window runs into the rain on corridor A.
+const RAIN_SENSITIVE = { missionId: "M-101", truckId: "T-004" } as const;
+
+describe("initialBoardState", () => {
+  it("opens with rain on, nothing assigned and M-112 selected", () => {
+    expect(initialBoardState()).toEqual({
+      rainOnCorridorA: true,
+      assignments: [],
+      selectedMissionId: "M-112",
+    });
+  });
+
+  it("shows the demo night judged by the rules", () => {
+    const board = deriveBoard(initialBoardState());
+    expect(board.night).toEqual(demoNight({ rainOnCorridorA: true }));
+    expect(board.missions.map((view) => view.verdict)).toEqual(evaluateNight(board.night));
+    expect(board.counts).toEqual({ blocked: 4, "at-risk": 2, reassigned: 1, ready: 8 });
+    expect(board.refused).toEqual([]);
+  });
+
+  it("suggests trucks for M-112, T-014 first", () => {
+    const board = deriveBoard(initialBoardState());
+    expect(board.selected?.view.mission.id).toBe("M-112");
+    expect(board.selected?.suggestions[0]?.truckId).toBe("T-014");
+    expect(board.selected?.suggestions.length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("assignments", () => {
+  it("moves M-112 to T-014 and records where it came from", () => {
+    const board = deriveBoard(addAssignment(initialBoardState(), "M-112", "T-014"));
+    expect(truckOf(board, "M-112")).toBe("T-014");
+    expect(statusOf(board, "M-112")).toBe("reassigned");
+    const view = board.missions.find((each) => each.mission.id === "M-112");
+    expect(view?.reassignment?.originalTruckId).toBe("T-005");
+    expect(board.counts).toEqual({ blocked: 3, "at-risk": 2, reassigned: 2, ready: 8 });
+  });
+
+  it("keeps the assignments when the rain is flipped", () => {
+    const assigned = addAssignment(initialBoardState(), "M-112", "T-014");
+    const off = setRain(assigned, false);
+    const onAgain = setRain(off, true);
+    expect(off.assignments).toEqual(assigned.assignments);
+    expect(onAgain).toEqual(assigned);
+    expect(truckOf(deriveBoard(off), "M-112")).toBe("T-014");
+    expect(truckOf(deriveBoard(onAgain), "M-112")).toBe("T-014");
+  });
+
+  it("reports an assignment the rain makes impossible, and keeps it in the state", () => {
+    const rainOff = addAssignment(
+      setRain(initialBoardState(), false),
+      RAIN_SENSITIVE.missionId,
+      RAIN_SENSITIVE.truckId,
+    );
+    expect(deriveBoard(rainOff).refused).toEqual([]);
+    expect(truckOf(deriveBoard(rainOff), "M-101")).toBe("T-004");
+
+    const rainOn = setRain(rainOff, true);
+    const board = deriveBoard(rainOn);
+    expect(rainOn.assignments).toEqual([RAIN_SENSITIVE]);
+    expect(truckOf(board, "M-101")).toBe("T-005");
+    expect(board.refused).toHaveLength(1);
+    const [refused] = board.refused;
+    expect(refused?.assignment).toEqual(RAIN_SENSITIVE);
+    expect(refused?.refusal.reason).toBe("not-qualified");
+    expect(
+      refused?.refusal.reason === "not-qualified" &&
+        refused.refusal.blocking.map((reason) => reason.code),
+    ).toEqual(["rain-not-cleared"]);
+  });
+
+  it("goes on with the later assignments after a refusal", () => {
+    const night = demoNight({ rainOnCorridorA: true });
+    const result = replay(night, [
+      { missionId: "M-112", truckId: "T-005" },
+      RAIN_SENSITIVE,
+      { missionId: "M-112", truckId: "T-014" },
+    ]);
+    expect(
+      result.refused.map((each) => [each.position, each.assignment, each.refusal.reason]),
+    ).toEqual([
+      [0, { missionId: "M-112", truckId: "T-005" }, "same-truck"],
+      [1, RAIN_SENSITIVE, "not-qualified"],
+    ]);
+    expect(result.night.missions.find((each) => each.id === "M-112")?.truckId).toBe("T-014");
+  });
+
+  it("never changes the night it replays onto", () => {
+    const night = demoNight({ rainOnCorridorA: true });
+    replay(night, [{ missionId: "M-112", truckId: "T-014" }]);
+    expect(night).toEqual(demoNight({ rainOnCorridorA: true }));
+  });
+});
+
+describe("selectMission", () => {
+  it("changes the suggestions but no verdict", () => {
+    const state: BoardState = addAssignment(initialBoardState(), "M-112", "T-014");
+    const before = deriveBoard(state);
+    const after = deriveBoard(selectMission(state, "M-106"));
+    expect(after.missions).toEqual(before.missions);
+    expect(after.counts).toEqual(before.counts);
+    expect(after.selected?.view.mission.id).toBe("M-106");
+  });
+
+  it("selects nothing for an unknown mission", () => {
+    expect(deriveBoard(selectMission(initialBoardState(), "M-999")).selected).toBeUndefined();
+  });
+});
+
+describe("listRows", () => {
+  it("puts blocked first, then at risk, reassigned and ready, each by start time", () => {
+    const rows = listRows(deriveBoard(initialBoardState()));
+    expect(rows.map((view) => [view.verdict.status, view.mission.id])).toEqual([
+      ["blocked", "M-112"],
+      ["blocked", "M-106"],
+      ["blocked", "M-116"],
+      ["blocked", "M-127"],
+      ["at-risk", "M-120"],
+      ["at-risk", "M-109"],
+      ["reassigned", "M-114"],
+      ["ready", "M-101"],
+      ["ready", "M-104"],
+      ["ready", "M-125"],
+      ["ready", "M-115"],
+      ["ready", "M-118"],
+      ["ready", "M-119"],
+      ["ready", "M-123"],
+      ["ready", "M-121"],
+    ]);
+  });
+
+  it("breaks a tie on start time by mission id", () => {
+    const rows = listRows(deriveBoard(setRain(initialBoardState(), false)));
+    const at1900 = rows.filter(
+      (view) => view.mission.id === "M-115" || view.mission.id === "M-118",
+    );
+    expect(at1900.map((view) => view.mission.id)).toEqual(["M-115", "M-118"]);
+  });
+});
+
+describe("timelineRows", () => {
+  it("has one row per truck with its missions by start time", () => {
+    const rows = timelineRows(deriveBoard(initialBoardState()));
+    expect(rows.map((row) => row.truck.id)).toEqual(
+      demoNight({ rainOnCorridorA: true }).trucks.map((truck) => truck.id),
+    );
+    const t005 = rows.find((row) => row.truck.id === "T-005");
+    expect(t005?.bars.map((bar) => bar.view.mission.id)).toEqual(["M-101", "M-112"]);
+  });
+
+  it("marks only the corridor A bars that overlap the rain as in rain", () => {
+    const inRain = timelineRows(deriveBoard(initialBoardState()))
+      .flatMap((row) => row.bars)
+      .filter((bar) => bar.inRain)
+      .map((bar) => bar.view.mission.id)
+      .toSorted();
+    // Not M-101 (corridor A, ends 20:00), M-109 (corridor A, starts 03:15 as the rain stops),
+    // or M-121 (T-001 like M-106, but corridor C).
+    expect(inRain).toEqual(["M-106", "M-112", "M-116", "M-127"]);
+  });
+
+  it("keeps a bar in the rain when a rain-cleared truck takes it", () => {
+    const board = deriveBoard(addAssignment(initialBoardState(), "M-112", "T-014"));
+    const t014 = timelineRows(board).find((row) => row.truck.id === "T-014");
+    expect(t014?.bars.map((bar) => [bar.view.mission.id, bar.inRain])).toEqual([["M-112", true]]);
+  });
+
+  it("marks nothing when it doesn't rain", () => {
+    const dry = timelineRows(deriveBoard(setRain(initialBoardState(), false)));
+    expect(dry.flatMap((row) => row.bars).filter((bar) => bar.inRain)).toEqual([]);
+  });
+});

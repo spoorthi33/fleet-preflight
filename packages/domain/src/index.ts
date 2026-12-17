@@ -1,5 +1,6 @@
 export { assign, type Assignment } from "./assign";
 export { PASS_MARGIN, RAIN_MARGIN, REPOSITION, TURNAROUND } from "./margins";
+export { corridorOf } from "./night";
 export type {
   Corridor,
   LaneCorridor,
@@ -12,7 +13,7 @@ export type {
 } from "./night";
 export type { BlockingReason, RiskReason } from "./reason";
 export { suggestTrucks, type Qualification, type Suggestion, type Suggestions } from "./suggestion";
-export type { TimeWindow } from "./time-window";
+export { overlaps, type TimeWindow } from "./time-window";
 export {
   evaluateMission,
   evaluateNight,

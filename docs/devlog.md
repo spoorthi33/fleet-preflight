@@ -2,6 +2,34 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-17: P0-6 the basic board
+
+- `apps/web` shows the demo night judged by the real rules: a top bar with status counts and the
+  rain switch, a timeline by truck (rain band, now line), a mission table sorted most urgent first,
+  and a Why panel with every reason and up to 3 trucks to assign. Below 1024 px it is list only.
+- Board state is plain functions in `apps/web/src/board/`: the rain switch, the assignments in order
+  and the selection. The night is rebuilt each time by replaying the assignments through `assign()`.
+  An assignment the night refuses (for example M-101 → T-004 once it rains) is shown under
+  "Couldn't apply" and kept, so it applies again if the rain goes off.
+- All wording lives in `describe.ts`, one exhaustive switch per union (ADR 0002). Times are UTC.
+- Changed in review: rain falls on a corridor, not a truck, so it is no longer shaded across whole
+  truck rows (that put T-001's corridor C mission M-121 inside the rain). The rain window is drawn
+  once in the timeline header, and only the bars on that corridor that overlap it get a diagonal
+  hatch and "in rain" in their name. The hatch is the bar's text color at 15%; text on a stripe
+  stays at 5.74:1 or better in both themes.
+- Theme: System | Light | Dark radio group, decided in plan review over a single toggle button, so
+  every option is visible and a click never looks like it did nothing.
+- Surprise: top-level `await` in `main.tsx` failed typecheck because a file with no imports or
+  exports is a script, and Oxlint rejects the usual `export {}`. `moduleDetection: "force"` in the
+  web tsconfig fixed it.
+- Surprise: jsx-a11y's `prefer-tag-over-role` turned `role="status"` into `<output>` and
+  `role="group"` into a `<fieldset>`. The `<output>` keeps an explicit `aria-live="polite"`.
+- Checked in headless Chrome over the DevTools protocol: Assign, the rain switch, Enter and Space
+  on bars, the theme surviving a reload, and the polyfill loading only when `Temporal` is removed.
+  Every text and UI color pair passes WCAG AA in both themes.
+- Exported `corridorOf` from domain (for the rain band) and `demoNightSpan` from sim (for the
+  timeline range and the night label), so the web app holds no dates or lane rules of its own.
+
 ## 2026-12-17: P0-5 the demo night
 
 - Renamed the fictional terminals: Larkfield, Stonebridge, Willowmere, Pinecrest, Kettle Rock.

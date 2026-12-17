@@ -25,6 +25,11 @@ Newest first. What happened, what surprised me, what I'd do differently.
   pinned 1.90.0; added to AGENTS.md gotchas.
 - Surprise: in a flex container, the space between a text run and a following `<span>` collapses,
   so the timeline's rain label read "Corridor A21:00–03:00". Wrapping both in one span fixed it.
+- Changed in review: closing the theme menu by clicking its button again, or with Tab, removed the
+  focused item before anything took focus, so WebKit dropped focus to the page. Focus now moves to
+  the button before the menu closes. The menu id comes from `useId`, and the rain switch is named
+  "Rain on Corridor A" (a "·" can be read out as "middle dot"). A click on empty space still clears
+  focus, as it does anywhere on the page.
 - Checked with Playwright 1.66.0 (outside the repo) at 1440, 800 and 390 px in light and dark: no
   console errors, no page-wide horizontal scroll, theme menu keys (arrows, Home, End, Escape returns
   focus, Tab and outside click close).

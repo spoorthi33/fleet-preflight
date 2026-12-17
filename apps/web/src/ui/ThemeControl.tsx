@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import type { KeyboardEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { menuIndexAfterKey } from "../menu";
 import type { ThemeChoice } from "../theme";
@@ -23,8 +23,6 @@ const CHOICES = [
   readonly Icon: LucideIcon;
 }[];
 
-const MENU_ID = "theme-menu";
-
 function indexOf(choice: ThemeChoice): number {
   return CHOICES.findIndex((each) => each.choice === choice);
 }
@@ -37,6 +35,7 @@ export function ThemeControl() {
   const [choice, setChoice] = useState(() => readThemeChoice(browserStorage()));
   // The focused item while the menu is open; undefined while it is closed.
   const [active, setActive] = useState<number | undefined>(undefined);
+  const menuId = useId();
   const container = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
@@ -63,7 +62,8 @@ export function ThemeControl() {
     if (!open) {
       return undefined;
     }
-    // A click or tap outside closes the menu and leaves focus where it lands.
+    // A click or tap outside closes the menu. Focus follows the click, as anywhere on the page: onto
+    // the control clicked, or off every control for empty space.
     const closeOutside = (event: PointerEvent) => {
       if (!(event.target instanceof Node) || !container.current?.contains(event.target)) {
         setActive(undefined);
@@ -73,9 +73,13 @@ export function ThemeControl() {
     return () => document.removeEventListener("pointerdown", closeOutside);
   }, [open]);
 
+  /**
+   * Focus moves to the button before the menu goes, every time: removing the item that has focus
+   * drops it to <body> (Safari and Firefox don't focus a clicked button).
+   */
   const close = () => {
-    setActive(undefined);
     button.current?.focus();
+    setActive(undefined);
   };
 
   const choose = (next: ThemeChoice) => {
@@ -101,8 +105,8 @@ export function ThemeControl() {
       return;
     }
     if (event.key === "Tab") {
-      // Focus moves on to the next control as usual.
-      setActive(undefined);
+      // Not prevented: the browser's Tab then moves on from the button to the next control.
+      close();
       return;
     }
     const next = menuIndexAfterKey(event.key, active, CHOICES.length);
@@ -121,9 +125,9 @@ export function ThemeControl() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={open ? MENU_ID : undefined}
+        aria-controls={open ? menuId : undefined}
         aria-label={`Theme: ${current.label}`}
-        onClick={() => (open ? setActive(undefined) : setActive(indexOf(choice)))}
+        onClick={() => (open ? close() : setActive(indexOf(choice)))}
         onKeyDown={onButtonKeyDown}
         className="flex size-8 items-center justify-center rounded border border-border text-fg hover:bg-surface-2"
       >
@@ -131,7 +135,7 @@ export function ThemeControl() {
       </button>
       {open && (
         <div
-          id={MENU_ID}
+          id={menuId}
           role="menu"
           aria-label="Theme"
           // Focus goes to the items, never to the menu itself.

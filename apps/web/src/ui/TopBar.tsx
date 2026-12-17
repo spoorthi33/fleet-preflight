@@ -50,8 +50,9 @@ export function TopBar({ span, now, rainOnCorridorA, onRainChange, themeControl 
           type="button"
           role="switch"
           aria-checked={rainOnCorridorA}
-          // The full name at every width; it matches the widest visible label.
-          aria-label="Rain · Corridor A"
+          // The full name at every width. No "·", which screen readers can read out as "middle dot";
+          // the visible words are still in it, in order, for voice control.
+          aria-label="Rain on Corridor A"
           onClick={() => onRainChange(!rainOnCorridorA)}
           className={`flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full border px-2 text-[0.8125rem] sm:px-3 ${
             rainOnCorridorA

@@ -9,6 +9,7 @@ import {
   deriveBoard,
   initialBoardState,
   listRows,
+  missionGroups,
   replay,
   selectMission,
   setRain,
@@ -127,6 +128,12 @@ describe("selectMission", () => {
     expect(after.selected?.view.mission.id).toBe("M-106");
   });
 
+  it("clears the selection", () => {
+    const state = selectMission(initialBoardState(), undefined);
+    expect(state.selectedMissionId).toBeUndefined();
+    expect(deriveBoard(state).selected).toBeUndefined();
+  });
+
   it("selects nothing for an unknown mission", () => {
     expect(deriveBoard(selectMission(initialBoardState(), "M-999")).selected).toBeUndefined();
   });
@@ -160,6 +167,88 @@ describe("listRows", () => {
       (view) => view.mission.id === "M-115" || view.mission.id === "M-118",
     );
     expect(at1900.map((view) => view.mission.id)).toEqual(["M-115", "M-118"]);
+  });
+});
+
+function groupShape(board: Board, readyShown = false) {
+  return missionGroups(board, { readyShown }).map((group) => ({
+    status: group.status,
+    collapsed: group.collapsed,
+    ids: group.missions.map((view) => view.mission.id),
+  }));
+}
+describe("missionGroups", () => {
+  it("groups the opening night most urgent first, by start time, with Ready collapsed", () => {
+    expect(groupShape(deriveBoard(initialBoardState()))).toEqual([
+      { status: "blocked", collapsed: false, ids: ["M-112", "M-106", "M-116", "M-127"] },
+      { status: "at-risk", collapsed: false, ids: ["M-120", "M-109"] },
+      { status: "reassigned", collapsed: false, ids: ["M-114"] },
+      {
+        status: "ready",
+        collapsed: true,
+        ids: ["M-101", "M-104", "M-125", "M-115", "M-118", "M-119", "M-123", "M-121"],
+      },
+    ]);
+  });
+
+  it("orders each group by start time, then id", () => {
+    for (const rain of [true, false]) {
+      for (const group of missionGroups(deriveBoard(setRain(initialBoardState(), rain)), {
+        readyShown: true,
+      })) {
+        const sorted = group.missions.toSorted(
+          (a, b) =>
+            Temporal.Instant.compare(a.mission.start, b.mission.start) ||
+            a.mission.id.localeCompare(b.mission.id),
+        );
+        expect(group.missions).toEqual(sorted);
+        expect(group.missions.every((view) => view.verdict.status === group.status)).toBe(true);
+      }
+    }
+  });
+
+  it("opens Ready when asked", () => {
+    const groups = missionGroups(deriveBoard(initialBoardState()), { readyShown: true });
+    expect(groups.find((group) => group.status === "ready")?.collapsed).toBe(false);
+  });
+
+  it("opens Ready while the selected mission is in it", () => {
+    const state = selectMission(initialBoardState(), "M-101");
+    const groups = missionGroups(deriveBoard(state), { readyShown: false });
+    expect(groups.find((group) => group.status === "ready")?.collapsed).toBe(false);
+  });
+
+  it("keeps Ready collapsed with nothing selected", () => {
+    const groups = missionGroups(deriveBoard(selectMission(initialBoardState(), undefined)), {
+      readyShown: false,
+    });
+    expect(groups.find((group) => group.status === "ready")?.collapsed).toBe(true);
+  });
+
+  it("leaves out empty groups and shows every mission once", () => {
+    for (const rain of [true, false]) {
+      const board = deriveBoard(setRain(initialBoardState(), rain));
+      const groups = missionGroups(board, { readyShown: false });
+      expect(groups.every((group) => group.missions.length > 0)).toBe(true);
+      const ids = groups.flatMap((group) => group.missions.map((view) => view.mission.id));
+      expect(ids.toSorted()).toEqual(board.missions.map((view) => view.mission.id).toSorted());
+    }
+  });
+
+  it("moves M-112 to Reassigned after it is assigned to T-014", () => {
+    const board = deriveBoard(addAssignment(initialBoardState(), "M-112", "T-014"));
+    const groups = missionGroups(board, { readyShown: false });
+    expect(groups.map((group) => [group.status, group.missions.length])).toEqual([
+      ["blocked", 3],
+      ["at-risk", 2],
+      ["reassigned", 2],
+      ["ready", 8],
+    ]);
+    expect(
+      groups
+        .find((group) => group.status === "reassigned")
+        ?.missions.map((view) => view.mission.id),
+    ).toContain("M-112");
   });
 });
 

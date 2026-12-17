@@ -208,3 +208,34 @@ export function timelineRows(board: Board): readonly TruckRow[] {
       .map((view) => ({ view, inRain: isInRain(board.night, view.mission) })),
   }));
 }
+
+/** What the phone list has open: the selected mission's card, and whether Ready was opened. */
+export interface PhoneList {
+  readonly selectedMissionId: string | undefined;
+  readonly readyShown: boolean;
+}
+
+function readyHoldsSelection(board: Board): boolean {
+  return board.selected?.view.verdict.status === "ready";
+}
+
+/**
+ * Tapping a card opens it, or closes it if it is the open one. If Ready was open only because it
+ * held the selection, it stays open, so cards don't vanish from under the user.
+ */
+export function toggleCard(board: Board, readyShown: boolean, missionId: string): PhoneList {
+  const openId = board.selected?.view.mission.id;
+  return {
+    selectedMissionId: missionId === openId ? undefined : missionId,
+    readyShown: readyShown || readyHoldsSelection(board),
+  };
+}
+
+/** Show or Hide on Ready. Hide also closes the open card if it is in Ready. */
+export function toggleReady(board: Board, readyShown: boolean): PhoneList {
+  const openId = board.selected?.view.mission.id;
+  if (!readyShown && !readyHoldsSelection(board)) {
+    return { selectedMissionId: openId, readyShown: true };
+  }
+  return { selectedMissionId: readyHoldsSelection(board) ? undefined : openId, readyShown: false };
+}

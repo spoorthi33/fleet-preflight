@@ -14,6 +14,8 @@ import {
   selectMission,
   setRain,
   timelineRows,
+  toggleCard,
+  toggleReady,
 } from "./board-state";
 
 function statusOf(board: Board, missionId: string): Status | undefined {
@@ -249,6 +251,66 @@ describe("missionGroups", () => {
         .find((group) => group.status === "reassigned")
         ?.missions.map((view) => view.mission.id),
     ).toContain("M-112");
+  });
+});
+
+describe("toggleCard", () => {
+  const board = deriveBoard(initialBoardState());
+
+  it("opens another card", () => {
+    expect(toggleCard(board, false, "M-106")).toEqual({
+      selectedMissionId: "M-106",
+      readyShown: false,
+    });
+  });
+
+  it("closes the open card", () => {
+    expect(toggleCard(board, false, "M-112")).toEqual({
+      selectedMissionId: undefined,
+      readyShown: false,
+    });
+  });
+
+  it("keeps Ready open when its open card closes", () => {
+    const onReady = deriveBoard(selectMission(initialBoardState(), "M-101"));
+    expect(toggleCard(onReady, false, "M-101")).toEqual({
+      selectedMissionId: undefined,
+      readyShown: true,
+    });
+  });
+
+  it("keeps Ready open when the selection moves out of it", () => {
+    const onReady = deriveBoard(selectMission(initialBoardState(), "M-101"));
+    expect(toggleCard(onReady, false, "M-106")).toEqual({
+      selectedMissionId: "M-106",
+      readyShown: true,
+    });
+  });
+});
+
+describe("toggleReady", () => {
+  it("shows Ready and keeps the selection", () => {
+    expect(toggleReady(deriveBoard(initialBoardState()), false)).toEqual({
+      selectedMissionId: "M-112",
+      readyShown: true,
+    });
+  });
+
+  it("hides Ready and keeps a selection outside it", () => {
+    expect(toggleReady(deriveBoard(initialBoardState()), true)).toEqual({
+      selectedMissionId: "M-112",
+      readyShown: false,
+    });
+  });
+
+  it("hides Ready and closes the open card inside it", () => {
+    const onReady = deriveBoard(selectMission(initialBoardState(), "M-101"));
+    for (const readyShown of [true, false]) {
+      expect(toggleReady(onReady, readyShown)).toEqual({
+        selectedMissionId: undefined,
+        readyShown: false,
+      });
+    }
   });
 });
 

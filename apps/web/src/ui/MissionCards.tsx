@@ -1,8 +1,9 @@
 import type { ReactNode, RefObject } from "react";
 import { useId, useState } from "react";
+import { flushSync } from "react-dom";
 
-import type { Board, MissionGroup, MissionView } from "../board/board-state";
-import { missionGroups } from "../board/board-state";
+import type { Board, MissionGroup, MissionView, PhoneList } from "../board/board-state";
+import { missionGroups, toggleCard, toggleReady } from "../board/board-state";
 import { describeReason, describeReassignment, statusLabel } from "../board/describe";
 import { formatWindow } from "../board/format";
 import { STATUS_CLASSES, StatusShape } from "./status";
@@ -20,29 +21,17 @@ interface MissionCardsProps {
 /** Below 1024px: the missions as cards, grouped by status. The open card is the selected mission. */
 export function MissionCards({ board, cardButtons, onToggle, onAssign }: MissionCardsProps) {
   const [readyShown, setReadyShown] = useState(false);
-  const selectedId = board.selected?.view.mission.id;
-
-  const toggleCard = (group: MissionGroup, missionId: string) => {
-    if (missionId === selectedId) {
-      // Closing a ready card must not collapse Ready under the button that has focus.
-      if (group.status === "ready") {
-        setReadyShown(true);
-      }
-      onToggle(undefined);
-    } else {
-      onToggle(missionId);
-    }
+  const apply = (next: PhoneList) => {
+    // Render first, so the tapped card is where it will stay before it is scrolled to.
+    flushSync(() => {
+      setReadyShown(next.readyShown);
+      onToggle(next.selectedMissionId);
+    });
   };
-  const toggleReady = (group: MissionGroup) => {
-    if (!group.collapsed) {
-      // Ready also stays open while it holds the open card, so Hide closes that card too.
-      if (board.selected?.view.verdict.status === "ready") {
-        onToggle(undefined);
-      }
-      setReadyShown(false);
-    } else {
-      setReadyShown(true);
-    }
+  const tapCard = (missionId: string) => {
+    apply(toggleCard(board, readyShown, missionId));
+    // Closing a long card above this one moves it up, maybe off screen; bring it back into view.
+    cardButtons.current.get(missionId)?.scrollIntoView({ block: "nearest" });
   };
 
   return (
@@ -52,7 +41,7 @@ export function MissionCards({ board, cardButtons, onToggle, onAssign }: Mission
         <Group
           key={group.status}
           group={group}
-          onToggleReady={() => toggleReady(group)}
+          onToggleReady={() => apply(toggleReady(board, readyShown))}
           renderCard={(view) => (
             <MissionCard
               key={view.mission.id}
@@ -67,7 +56,7 @@ export function MissionCards({ board, cardButtons, onToggle, onAssign }: Mission
                   cardButtons.current.set(view.mission.id, button);
                 }
               }}
-              onToggle={() => toggleCard(group, view.mission.id)}
+              onToggle={() => tapCard(view.mission.id)}
               onAssign={onAssign}
             />
           )}

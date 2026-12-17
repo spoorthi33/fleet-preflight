@@ -36,6 +36,19 @@ Invented for the board; not measured or based on any real fleet. Defined in
   C Stonebridge-Kettle Rock, D Kettle Rock-Pinecrest and Kettle Rock-Willowmere,
   E Willowmere-Larkfield.
 - Forecast: with rain on, corridor A 21:00 to 03:00. With rain off, no rain anywhere.
+- Network: each line is a lane, labelled with its corridor. Lanes run both ways. The board's Network
+  view draws the same picture from the night's data, with tonight's mission counts and rain.
+
+```mermaid
+graph LR
+  LF[Larkfield] ---|A| SB[Stonebridge]
+  WM[Willowmere] ---|B| PC[Pinecrest]
+  SB ---|C| KR[Kettle Rock]
+  KR ---|D| PC
+  KR ---|D| WM
+  WM ---|E| LF
+```
+
 - Mission times, passes and flags were picked so the rules give the story the board needs (4 blocked
   with rain, 1 without); they are not rates or estimates.
 

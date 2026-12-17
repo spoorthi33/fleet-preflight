@@ -172,3 +172,19 @@ Example: assigning M1 to T3 gives a night where M1 is on T3, 22:15 → 02:00, re
 T1, 21:30 → 01:15. M1's status is now **reassigned**. Assigning it next to T2 moves it to T2 at 22:15
 (delay 0 from its current window), and the record still says T1, 21:30 → 01:15. If T1 and T3 were both
 free and M1 went T1 → T3 → T1 without changing time, the record would be removed and M1 would be ready.
+
+## Known limits
+
+These are not intended and are tracked as issues.
+
+- **Suggestions can depend on the clock.** A truck whose next mission starts just after the planned
+  start is skipped while `now` is before that mission, but offered once `now` has passed it. Example:
+  M1 is planned 21:30 → 01:15 and blocked on T1. T7 (rain-cleared, at Northgate) has Q, Harbor →
+  Northgate, 21:35 → 22:00. With `now` at 18:00, M1 at 21:30 overlaps Q, so R3 skips T7. With `now` at
+  21:36, placement follows Q and T7 is offered at 22:30 → 02:45 (delay 60 min). The intended rule is
+  that each truck is offered at its first slot that fits, whenever you look: here 22:30 in both cases.
+  [Issue #12](https://github.com/spoorthi33/fleet-preflight/issues/12).
+- **Night data is not validated yet.** Two lane entries for the same terminals in opposite directions
+  with different corridors are resolved by taking the first one, so weather can be checked on the wrong
+  corridor. Duplicate truck or mission ids are resolved the same way. These belong in validation at the
+  edge. [Issue #13](https://github.com/spoorthi33/fleet-preflight/issues/13).

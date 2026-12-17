@@ -67,7 +67,7 @@ export function missionOf(night: Night, missionId: string): Mission | undefined 
 }
 
 /** Missions in time order: start, then end, then id (character order). */
-export function compareMissions(a: Mission, b: Mission): number {
+function compareMissions(a: Mission, b: Mission): number {
   return (
     Temporal.Instant.compare(a.start, b.start) ||
     Temporal.Instant.compare(a.end, b.end) ||

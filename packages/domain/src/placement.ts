@@ -1,6 +1,6 @@
 import { REPOSITION, TURNAROUND } from "./margins";
 import type { Mission, Night, Terminal, Truck } from "./night";
-import { compareMissions, missionsOn } from "./night";
+import { missionsOn } from "./night";
 import type { BlockingReason } from "./reason";
 import type { TimeWindow } from "./time-window";
 import { gapBetween, isShorterThan, latest, minutesBetween } from "./time-window";
@@ -14,23 +14,19 @@ interface Placement {
   readonly repositioned: boolean;
 }
 
-/** The truck's last mission, other than this one, that starts at or before `by`, even if still running. */
+/**
+ * The truck's last mission, other than this one, that starts at or before `by`, even if still
+ * running. "Last" is `missionsOn`'s time order, so ties are already settled there.
+ */
 function lastStartedBy(
   night: Night,
   truckId: string,
   mission: Mission,
   by: Temporal.Instant,
 ): Mission | undefined {
-  let last: Mission | undefined;
-  for (const other of missionsOn(night, truckId)) {
-    if (other.id === mission.id || Temporal.Instant.compare(other.start, by) > 0) {
-      continue;
-    }
-    if (last === undefined || compareMissions(other, last) > 0) {
-      last = other;
-    }
-  }
-  return last;
+  return missionsOn(night, truckId).findLast(
+    (other) => other.id !== mission.id && Temporal.Instant.compare(other.start, by) <= 0,
+  );
 }
 
 /**
@@ -83,16 +79,10 @@ export function nextMissionBlocking(
   const later = missionsOn(night, truckId).filter(
     (other) => other.id !== mission.id && Temporal.Instant.compare(other.start, window.start) >= 0,
   );
-  const first = later.reduce<Temporal.Instant | undefined>(
-    (earliest, other) =>
-      earliest === undefined || Temporal.Instant.compare(other.start, earliest) < 0
-        ? other.start
-        : earliest,
-    undefined,
-  );
+  // In time order (`missionsOn`), so the first is the earliest and ties stay in that order.
+  const first = later[0]?.start;
   return later
     .filter((next) => first !== undefined && next.start.equals(first) && next.from !== mission.to)
-    .toSorted(compareMissions)
     .flatMap((next): BlockingReason[] => {
       const gap = gapBetween(window, next);
       return isShorterThan(gap, TO_ANOTHER_TERMINAL)

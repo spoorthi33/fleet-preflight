@@ -26,12 +26,12 @@ touch and negative when they overlap.
 
 ## Margins
 
-| Name        | Value  | Used by         |
-| ----------- | ------ | --------------- |
-| TURNAROUND  | 30 min | R3, suggestions |
-| REPOSITION  | 45 min | suggestions     |
-| RAIN_MARGIN | 30 min | R4a             |
-| PASS_MARGIN | 60 min | R4b             |
+| Name        | Value  | Used by                                 |
+| ----------- | ------ | --------------------------------------- |
+| TURNAROUND  | 30 min | R3, suggestions and assign (both sides) |
+| REPOSITION  | 45 min | suggestions and assign (both sides)     |
+| RAIN_MARGIN | 30 min | R4a                                     |
+| PASS_MARGIN | 60 min | R4b                                     |
 
 ## Rules
 

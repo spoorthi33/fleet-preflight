@@ -34,7 +34,8 @@
         "required_status_checks": [
           { "context": "checks", "integration_id": 15368 },
           { "context": "gitleaks", "integration_id": 15368 },
-          { "context": "blocked-words", "integration_id": 15368 }
+          { "context": "blocked-words", "integration_id": 15368 },
+          { "context": "e2e", "integration_id": 15368 }
         ]
       }
     }

@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { formatWindow } from "../board/format";
 import type { CorridorRow } from "../board/network";
 
@@ -7,10 +9,20 @@ interface CorridorTableProps {
 
 /** Every lane, its missions tonight and the rain forecast: the same facts as the map, as text. */
 export function CorridorTable({ rows }: CorridorTableProps) {
+  const captionId = useId();
   return (
-    <div className="overflow-x-auto rounded border border-border bg-surface">
+    // Narrow screens scroll the table sideways, and it has no controls, so the scroll box itself
+    // takes focus: keyboard users can then scroll it with the arrow keys (axe:
+    // scrollable-region-focusable). A named section is a region landmark, the usual home for that.
+    <section
+      aria-labelledby={captionId}
+      // The rule doesn't see the implicit region role, and spelling it out trips no-redundant-roles.
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className="overflow-x-auto rounded border border-border bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
       <table className="w-full border-collapse text-left text-sm">
-        <caption className="px-3 py-2 text-left text-xs text-muted">
+        <caption id={captionId} className="px-3 py-2 text-left text-xs text-muted">
           Corridors and their lanes. A lane runs both ways.
         </caption>
         <thead className="border-y border-border bg-surface-2 text-xs text-muted">
@@ -53,6 +65,6 @@ export function CorridorTable({ rows }: CorridorTableProps) {
           ))}
         </tbody>
       </table>
-    </div>
+    </section>
   );
 }

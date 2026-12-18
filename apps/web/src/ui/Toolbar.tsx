@@ -29,7 +29,12 @@ export function Toolbar({
   hasRain,
 }: ToolbarProps) {
   return (
-    <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+    // A named section is a region landmark, so the view switch and the counts aren't left outside
+    // every landmark.
+    <section
+      aria-label="View and status"
+      className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2"
+    >
       <fieldset ref={viewSwitchRef} className="flex rounded border border-border bg-surface p-0.5">
         <legend className="sr-only">View</legend>
         {viewsFor(wide).map((each) => (
@@ -74,6 +79,6 @@ export function Toolbar({
       <output aria-live="polite" className="sr-only">
         {summarySentence(counts, refusedCount)}
       </output>
-    </div>
+    </section>
   );
 }

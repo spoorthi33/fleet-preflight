@@ -86,3 +86,44 @@ export function logoMotion(mode: LogoTruckMode, openingLetGo: boolean): LogoMoti
   }
   return mode === "drive-now" ? "drive" : "parked";
 }
+
+/**
+ * When the opening layer may leave. A press that started on the layer keeps it until that press's
+ * click lands on it (or the press is cancelled), so no part of a tap reaches the board underneath.
+ * The component waits at most PRESS_WAIT_MS for that after the layer is due to go.
+ */
+export const PRESS_WAIT_MS = 500;
+
+export interface LayerState {
+  /** A press started on the layer and its click hasn't arrived yet. */
+  readonly pressing: boolean;
+  /** The fade ended or the fallback fired while a press was held. */
+  readonly due: boolean;
+}
+
+export type LayerEvent =
+  | "pointerdown" // on the layer
+  | "click" // any click: skips
+  | "keydown" // any key: skips
+  | "pointercancel"
+  | "due" // the fade ended, or the fallback timer fired
+  | "press-timeout"; // PRESS_WAIT_MS passed after "due" with the press still held
+
+export const LAYER_START: LayerState = { pressing: false, due: false };
+
+export function nextLayer(
+  state: LayerState,
+  event: LayerEvent,
+): { readonly state: LayerState; readonly remove: boolean } {
+  if (event === "pointerdown") {
+    return { state: { ...state, pressing: true }, remove: false };
+  }
+  if (event === "pointercancel") {
+    return { state: { pressing: false, due: state.due }, remove: state.due };
+  }
+  if (event === "due" && state.pressing) {
+    return { state: { ...state, due: true }, remove: false };
+  }
+  // A click or key skips; "due" with no press held, or the press waited long enough.
+  return { state: LAYER_START, remove: true };
+}

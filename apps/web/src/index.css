@@ -139,7 +139,8 @@
   opacity: 0;
   transform-box: fill-box;
 }
-.logo-slot {
+/* On the SVG itself: a value on the wrapper would lose to .logo-truck's own. */
+.logo-slot .logo-truck {
   --bob: -2.8px;
 }
 .logo-slot[data-motion="hidden"] {

@@ -20,7 +20,7 @@ describe("OpeningScreen", () => {
 
   it("shows the name and the night", () => {
     expect(markup).toContain("Fleet Preflight");
-    expect(markup).toContain("Thursday night · rain on route A");
+    expect(markup).toContain("Thursday night · rain on corridor A");
   });
 
   it("starts not fading, with a moving truck", () => {

@@ -65,12 +65,6 @@ export function App() {
   const lastFocused = useRef<Element | null>(null);
   const board = deriveBoard(state);
 
-  useEffect(() => {
-    if (motion.openingPlays) {
-      saveOpeningSeen(sessionStore());
-    }
-  }, [motion.openingPlays]);
-
   // Crossing 1024px swaps the Why panel and table for the cards. If focus was in the part that went
   // away, give it to the same mission in the new layout (its table row or card), else the panel
   // heading or the open card, else the chosen view's button, which is always there.
@@ -245,6 +239,9 @@ export function App() {
         <OpeningScreen
           onFadeStart={() => setOpeningLetGo(true)}
           onDone={() => {
+            // Seen only once it ended or was skipped, so a tab that loaded in the background and
+            // never showed it plays it when the visitor gets there.
+            saveOpeningSeen(sessionStore());
             setOpeningShown(false);
             setOpeningLetGo(true);
           }}

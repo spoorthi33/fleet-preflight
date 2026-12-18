@@ -100,6 +100,12 @@ Created in task P0-1. Keep this list true as scripts change.
 - `pnpm add` of a version newer than pnpm's release-age policy doesn't fail: it adds the version to
   `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, which skips the check for it. After every
   `pnpm add`, check that file is unchanged; if not, revert it and pin an older version.
+- MapLibre's CSS makes its container `position: relative; overflow: hidden`, which overrides
+  Tailwind's `absolute inset-0` and leaves a zero-height, empty map. Size the container with
+  `h-full w-full` inside a box that has a height (`apps/web/src/ui/map-box.ts`).
+- MapLibre 6 loads its worker from a URL next to its own module, which Vite doesn't emit.
+  `RealMap.tsx` imports `maplibre-gl/dist/maplibre-gl-worker.mjs?url` and calls `setWorkerUrl`; keep
+  both when upgrading MapLibre.
 - Claude Code can't read or write .env files (deny rule); the owner creates them. The rule matches
   every name starting with `.env`, and an allow rule can't override a deny, so a template, if we ever
   need one, is named `env.example` (no leading dot).

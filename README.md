@@ -11,7 +11,8 @@ run, why not, and which truck could take over.
 
 <img src="docs/images/board-390.png" width="300" alt="The board on a 390 px phone: trips grouped by status as cards, with the first blocked trip open to show why and which trucks could take it.">
 
-All company names, trucks, routes and data are fictional.
+The five towns are real; company names, trucks, trips and data are fictional, and the rain is
+simulated.
 
 ## What you can do
 
@@ -24,7 +25,7 @@ All company names, trucks, routes and data are fictional.
 
 In the app, a trip is called a mission, and a route is a lane; lanes are grouped into corridors A–E.
 
-The night has five terminals and six routes. Each truck has a rain clearance and an inspection pass that runs out at a set time. The numbers below are estimates,
+The night has five terminals and six routes around Lake Erie. Each truck has a rain clearance and an inspection pass that runs out at a set time. The numbers below are estimates,
 listed in [docs/assumptions.md](docs/assumptions.md); the full rules with worked examples are in
 [docs/rules.md](docs/rules.md).
 
@@ -108,7 +109,8 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm knip && pn
 
 ## Privacy
 
-No cookies. Vercel Speed Insights collects anonymous page-speed numbers.
+No cookies. Map tiles come from OpenFreeMap (no cookies). Vercel Speed Insights collects anonymous
+page-speed numbers.
 
 ## License
 

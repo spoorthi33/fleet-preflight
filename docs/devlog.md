@@ -2,6 +2,49 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-18: P0-10 real map and real towns
+
+- Renamed the terminals to real towns: Larkfield → Cleveland, Stonebridge → Erie, Pinecrest →
+  Youngstown, Willowmere → Canton, Kettle Rock → Pittsburgh. Lanes, corridors and mission times are
+  unchanged. Nothing ranks by terminal name, so every verdict is the same: 4 blocked, 2 at risk,
+  1 reassigned, 8 ready with rain; 1, 1, 1, 12 without. The P0-5 entry below keeps the old names.
+- The Network view is now a MapLibre map on OpenFreeMap tiles (ADR 0003), with the drawn map as the
+  fallback. Road shapes come from one OSRM run per lane (`node scripts/fetch-road-shapes.ts`). The
+  script checks from the route's step refs that A uses I-90, C I-79 and E I-77. Simplified to
+  0.0005° (under 2 px at zoom 11), six lanes come to 14,035 bytes.
+- Bundle, against main at d8ecc28: initial JS 296.55 → 299.52 kB raw (+2.97), 92.71 → 95.06 kB gzip
+  (+2.35); CSS 24.20 → 26.57 kB (+2.37, +0.41 gzip). The map chunk is 1,115 kB (311 kB gzip), plus
+  71 kB CSS and a 525 kB worker, loaded the first time the Network view opens. Rolldown moved 18 kB
+  of board code that both sides use into a shared chunk, which counts in the initial figure.
+- The radar is a seeded heatmap along route A's road (`radarPoints`), with a slow sway east and back
+  (`driftRadar`), both pure and property-tested. The first version was solid red: 14 points per cell
+  within 6 km saturate the heatmap. Wider cells, strengths skewed towards light rain and a lower
+  intensity give mostly green with a few yellow to red cores.
+- Surprise: the first screenshots showed an empty map, though the markers and attribution were in
+  the DOM. MapLibre's CSS sets `.maplibregl-map { position: relative; overflow: hidden }` on the
+  container, which overrode Tailwind's `absolute inset-0`: zero height, everything clipped. The
+  container now fills its box by size (`h-full w-full`).
+- Surprise: MapLibre 6's ES module loads its worker from `new URL("./maplibre-gl-worker.mjs",
+import.meta.url)`, which Vite's bundle doesn't have. A `?url` import emits the worker as an asset,
+  and `setWorkerUrl` points MapLibre at it.
+- MapLibre 6 is WebGL2-only, so the fallback check asks for `webgl2` and nothing else.
+- The board builds a new night on every click. Keyed only on the night object, the map would have
+  rebuilt its markers and reset the radar on each selection. `mapSignature` (terminals, lanes with
+  counts, rain) decides when the map redraws.
+- OpenFreeMap's place layers use expression filters today. The label hiding also handles legacy
+  filters and layers with no filter, because the two syntaxes can't be mixed in one `all`.
+- Checked with Playwright 1.66.0 (outside the repo) on the production build at 390 and 1440 px:
+  - Light and dark, with the live theme switch both ways: routes and radar survive the restyle, and
+    no town is named twice in either style.
+  - Rain on and off; selecting a mission keeps the same markers.
+  - Reduced motion holds the radar still. A plain wheel scrolls the page and shows the Ctrl hint;
+    Ctrl + wheel zooms.
+  - At zoom 11, routes C and D sit on the roads.
+  - Blocking tiles.openfreemap.org shows the fallback.
+  - Leaving and reopening the view leaves one map, in the dev build (StrictMode) and the production
+    build.
+  - No console errors apart from the blocked request.
+
 ## 2026-12-18: P0-9 README, link preview and opening
 
 - The README now says what the board is, how it decides (from the real constants in

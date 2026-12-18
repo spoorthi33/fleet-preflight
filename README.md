@@ -22,6 +22,8 @@ All company names, trucks, routes and data are fictional.
 
 ## How it decides
 
+In the app, a trip is called a mission, and a route is a lane; lanes are grouped into corridors A–E.
+
 The night has five terminals and six routes. Each truck has a rain clearance and an inspection pass that runs out at a set time. The numbers below are estimates,
 listed in [docs/assumptions.md](docs/assumptions.md); the full rules with worked examples are in
 [docs/rules.md](docs/rules.md).
@@ -79,7 +81,7 @@ it, replaying each assign through `assign`, so the board is always a function of
 React 19, Vite, Tailwind CSS 4 and TypeScript, with the Temporal API for time, in a pnpm workspace,
 deployed on Vercel.
 
-- **Tests:** 307 unit and property-based tests (Vitest and fast-check). Property tests run with a
+- **Tests:** 300+ unit and property-based tests (Vitest and fast-check). Property tests run with a
   random seed and print it on failure.
 - **CI** on every pull request: format, lint (Oxlint), typecheck, tests, unused code (knip) and build.
 - **Guard:** secret scanning with gitleaks on every pull request.

@@ -2,6 +2,32 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-18: P0-9 README, link preview and opening
+
+- The README now says what the board is, how it decides (from the real constants in
+  `packages/domain`), how the modules fit together, and how to run and check it, with screenshots
+  at 1440 and 390 px.
+- Link previews: Open Graph and Twitter tags with absolute URLs, a 1200×630 `og-image.png`, an SVG
+  favicon of the square mark that switches colors with the system theme, and an apple-touch-icon. A
+  test checks that the URLs are absolute and that every linked file is in `public/`.
+- Vercel Speed Insights, pinned to 2.1.1, mounted once at the app root. It renders nothing.
+- A truck drawing replaces the square mark in the app bar and drives in once. On the first load in
+  a tab, a 1.5 s opening shows it driving through the rain over the board, which renders underneath
+  from the start. The decisions (play or not, how the logo arrives) are pure functions in
+  `opening.ts`, tested in Node.
+- Surprise: React has no `onAnimationCancel`, so typecheck rejected it. A small hook listens
+  natively for `animationend` and `animationcancel`, counting only the element's own named
+  animation, because both events bubble from the text fade and the bob.
+- Surprise: the drawing has empty space under the wheels, so the truck floated about 20 px above the
+  road. The road is pulled up under it.
+- Checked with Playwright 1.66.0 (outside the repo) against the dev server:
+  - The opening's drive ends at 1.2 s and the layer leaves the DOM at about 1.55 s, without the
+    2.5 s fallback.
+  - It doesn't replay on reload. A click or key skips it, and the click lands on the layer.
+  - Reduced motion means no layer and a parked logo; broken sessionStorage means no layer.
+  - The truck is 190 px wide on a phone and 260 px on desktop, with no horizontal scroll.
+  - No console errors.
+
 ## 2026-12-17: P0-8 phone view
 
 - Below 1024 px the List view is now cards grouped by status: Blocked, At risk, Reassigned, then

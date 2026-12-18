@@ -91,7 +91,7 @@ describe("demo night with rain on corridor A", () => {
     const [first, ...rest] = suggestionsFor(rainOn, "M-112");
     expect(first?.truckId).toBe("T-014");
     expect(first?.delay.sign).toBe(0);
-    expect(first?.qualifies.location).toBe("Larkfield");
+    expect(first?.qualifies.location).toBe("Cleveland");
     expect(first?.qualifies.repositioned).toBe(false);
 
     const late = rest.find((suggestion) =>

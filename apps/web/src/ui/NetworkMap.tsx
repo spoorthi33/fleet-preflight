@@ -37,7 +37,7 @@ function labelY(terminal: Terminal): number {
 }
 
 /**
- * The fleet's network as a schematic, not a map: the places are invented. Every fact on it is also
+ * The fleet's network as a schematic, not to scale. Every fact on it is also
  * in the corridors table, so the picture is never the only way to read it.
  */
 export function NetworkMap({ night }: NetworkMapProps) {

@@ -58,38 +58,38 @@ describe("describeReason", () => {
       {
         code: "next-mission-unreachable",
         nextMissionId: "M-123",
-        from: "Stonebridge",
-        to: "Willowmere",
+        from: "Erie",
+        to: "Canton",
         gap: minutes(45),
       },
-      "T-005 can't reach M-123 in time: it ends at Stonebridge 45 min before M-123 leaves Willowmere, and needs 1 h 15 min.",
+      "T-005 can't reach M-123 in time: it ends at Erie 45 min before M-123 leaves Canton, and needs 1 h 15 min.",
     ],
     [
       "next-mission-unreachable, touching",
       {
         code: "next-mission-unreachable",
         nextMissionId: "M-123",
-        from: "Stonebridge",
-        to: "Willowmere",
+        from: "Erie",
+        to: "Canton",
         gap: minutes(0),
       },
-      "T-005 can't reach M-123 in time: it ends at Stonebridge just as M-123 leaves Willowmere, and needs 1 h 15 min.",
+      "T-005 can't reach M-123 in time: it ends at Erie just as M-123 leaves Canton, and needs 1 h 15 min.",
     ],
     [
       "next-mission-unreachable, overlapping",
       {
         code: "next-mission-unreachable",
         nextMissionId: "M-123",
-        from: "Stonebridge",
-        to: "Willowmere",
+        from: "Erie",
+        to: "Canton",
         gap: minutes(-10),
       },
-      "T-005 can't reach M-123 in time: it would still be on this mission when M-123 leaves Willowmere.",
+      "T-005 can't reach M-123 in time: it would still be on this mission when M-123 leaves Canton.",
     ],
     [
       "lane-unknown",
-      { code: "lane-unknown", from: "Larkfield", to: "Pinecrest" },
-      "No corridor is known for Larkfield–Pinecrest, so the weather can't be checked.",
+      { code: "lane-unknown", from: "Cleveland", to: "Youngstown" },
+      "No corridor is known for Cleveland–Youngstown, so the weather can't be checked.",
     ],
     [
       "truck-unknown",
@@ -185,7 +185,7 @@ describe("describeQualification", () => {
     end: instant("2026-12-18T01:30:00Z"),
     risks: [],
     qualifies: {
-      location: "Larkfield",
+      location: "Cleveland",
       freeAt: instant("2026-12-17T20:40:00Z"),
       repositioned: false,
       rainCleared: true,
@@ -196,7 +196,7 @@ describe("describeQualification", () => {
 
   it("says where the truck is, when it's free, rain and pass", () => {
     expect(describeQualification(suggestion)).toBe(
-      "At Larkfield, free 20:40. Rain-cleared. Pass until 18:00, 16 h 30 min after it ends.",
+      "At Cleveland, free 20:40. Rain-cleared. Pass until 18:00, 16 h 30 min after it ends.",
     );
   });
 
@@ -206,14 +206,14 @@ describe("describeQualification", () => {
         ...suggestion,
         qualifies: {
           ...suggestion.qualifies,
-          location: "Pinecrest",
+          location: "Youngstown",
           freeAt: instant("2026-12-17T21:00:00Z"),
           repositioned: true,
           rainCleared: false,
         },
       }),
     ).toBe(
-      "At Pinecrest, free 21:00, plus 45 min to reposition. Not rain-cleared. Pass until 18:00, 16 h 30 min after it ends.",
+      "At Youngstown, free 21:00, plus 45 min to reposition. Not rain-cleared. Pass until 18:00, 16 h 30 min after it ends.",
     );
   });
 });
@@ -228,8 +228,8 @@ describe("describeReassignment", () => {
   const planned = {
     id: "M-112",
     truckId: "T-014",
-    from: "Larkfield",
-    to: "Stonebridge",
+    from: "Cleveland",
+    to: "Erie",
     start: record.originalStart,
     end: record.originalEnd,
   } as const;
@@ -332,11 +332,11 @@ describe("introSentence", () => {
     const night = demoNight({ rainOnCorridorA: false });
     const oneLane: Night = {
       ...night,
-      lanes: [{ from: "Larkfield", to: "Stonebridge", corridor: "A" }],
+      lanes: [{ from: "Cleveland", to: "Erie", corridor: "A" }],
       trucks: night.trucks.slice(0, 1),
       missions: [],
     };
-    // T-001 starts at Larkfield, already named by the lane.
+    // T-001 starts at Cleveland, already named by the lane.
     expect(introSentence(oneLane)).toContain("1 driverless truck, 2 terminals, 0 missions.");
   });
 });

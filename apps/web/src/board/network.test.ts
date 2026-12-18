@@ -30,12 +30,12 @@ describe("networkLanes", () => {
       ({ lane, missions }) => `${lane.from}-${lane.to} ${lane.corridor} ${missions}`,
     );
     expect(counts).toEqual([
-      "Larkfield-Stonebridge A 6",
-      "Willowmere-Pinecrest B 2",
-      "Stonebridge-Kettle Rock C 2",
-      "Kettle Rock-Pinecrest D 2",
-      "Kettle Rock-Willowmere D 1",
-      "Willowmere-Larkfield E 2",
+      "Cleveland-Erie A 6",
+      "Canton-Youngstown B 2",
+      "Erie-Pittsburgh C 2",
+      "Pittsburgh-Youngstown D 2",
+      "Pittsburgh-Canton D 1",
+      "Canton-Cleveland E 2",
     ]);
     const total = networkLanes(rainy).reduce((sum, each) => sum + each.missions, 0);
     expect(total).toBe(rainy.missions.length);
@@ -50,7 +50,7 @@ describe("networkLanes", () => {
   it("follows a changed night", () => {
     const night: Night = {
       ...rainy,
-      lanes: [...rainy.lanes, { from: "Larkfield", to: "Pinecrest", corridor: "B" }],
+      lanes: [...rainy.lanes, { from: "Cleveland", to: "Youngstown", corridor: "B" }],
       missions: rainy.missions.filter((mission) => mission.id !== "M-101"),
     };
     const drawn = networkLanes(night);
@@ -84,8 +84,8 @@ describe("corridorRows", () => {
   it("gives each lane its own count, as on the map", () => {
     const d = corridorRows(rainy).find((row) => row.corridor === "D");
     expect(d?.lanes.map((each) => `${each.lane.from}-${each.lane.to} ${each.missions}`)).toEqual([
-      "Kettle Rock-Pinecrest 2",
-      "Kettle Rock-Willowmere 1",
+      "Pittsburgh-Youngstown 2",
+      "Pittsburgh-Canton 1",
     ]);
   });
 

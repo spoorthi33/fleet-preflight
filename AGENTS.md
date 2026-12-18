@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Fleet Preflight: launch readiness and dispatch for a fictional driverless truck fleet,
-built to keep up on bad nights. All company names, trucks, routes and data are fictional.
+built to keep up on bad nights. The towns are real; company names, trucks, missions and data are fictional.
 
 ## Where things live
 

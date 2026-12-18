@@ -13,13 +13,7 @@ import type {
   Truck,
 } from "./night";
 
-const TERMINALS: readonly Terminal[] = [
-  "Larkfield",
-  "Stonebridge",
-  "Willowmere",
-  "Pinecrest",
-  "Kettle Rock",
-];
+const TERMINALS: readonly Terminal[] = ["Cleveland", "Erie", "Canton", "Youngstown", "Pittsburgh"];
 const CORRIDORS: readonly Corridor[] = ["A", "B", "C", "D", "E"];
 /** Corridor A, the board's storm corridor, comes up most, so rain often hits a mission's lane. */
 const corridorArbitrary: fc.Arbitrary<Corridor> = fc.oneof(

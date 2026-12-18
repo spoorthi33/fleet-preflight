@@ -111,10 +111,10 @@ describe("verdict", () => {
   it("blocks a mission whose lane has no corridor", () => {
     const tonight = night({
       trucks: [truck("T1")],
-      missions: [mission("M1", "T1", "21:30", "01:15", { from: "Pinecrest", to: "Kettle Rock" })],
+      missions: [mission("M1", "T1", "21:30", "01:15", { from: "Youngstown", to: "Pittsburgh" })],
     });
     expect(verdictOf(tonight, "M1").blocking).toEqual([
-      { code: "lane-unknown", from: "Pinecrest", to: "Kettle Rock" },
+      { code: "lane-unknown", from: "Youngstown", to: "Pittsburgh" },
     ]);
   });
 

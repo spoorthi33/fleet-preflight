@@ -1,6 +1,6 @@
 import type { TimeWindow } from "./time-window";
 
-export type Terminal = "Larkfield" | "Stonebridge" | "Willowmere" | "Pinecrest" | "Kettle Rock";
+export type Terminal = "Cleveland" | "Erie" | "Canton" | "Youngstown" | "Pittsburgh";
 
 /** A stretch of road. Weather is forecast per corridor. */
 export type Corridor = "A" | "B" | "C" | "D" | "E";

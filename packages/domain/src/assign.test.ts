@@ -15,7 +15,7 @@ import {
 } from "./night.fixture";
 import { suggestTrucks } from "./suggestion";
 
-/** M1 blocked on T1; T3 is busy until 21:45 at Larkfield; T5 is not rain-cleared. */
+/** M1 blocked on T1; T3 is busy until 21:45 at Cleveland; T5 is not rain-cleared. */
 function tonight(): Night {
   return night({
     trucks: [
@@ -26,7 +26,7 @@ function tonight(): Night {
     ],
     missions: [
       mission("M1", "T1", "21:30", "01:15"),
-      mission("M3", "T3", "20:00", "21:45", { from: "Stonebridge", to: "Larkfield" }),
+      mission("M3", "T3", "20:00", "21:45", { from: "Erie", to: "Cleveland" }),
     ],
     rain: [rain("A", "21:00", "03:00")],
   });
@@ -83,7 +83,7 @@ describe("assign", () => {
       trucks: [truck("T1", { rainCleared: true }), truck("T3", { rainCleared: true })],
       missions: [
         mission("M1", "T1", "21:30", "01:15"),
-        mission("M3", "T3", "20:00", "21:45", { from: "Stonebridge", to: "Larkfield" }),
+        mission("M3", "T3", "20:00", "21:45", { from: "Erie", to: "Cleveland" }),
       ],
     });
     const away = assigned(assign(start, "M1", "T3"));
@@ -129,7 +129,7 @@ describe("assign", () => {
       trucks: [...base.trucks, truck("T6", { rainCleared: true })],
       missions: [
         ...base.missions,
-        mission("M6", "T6", "02:00", "03:00", { from: "Willowmere", to: "Stonebridge" }),
+        mission("M6", "T6", "02:00", "03:00", { from: "Canton", to: "Erie" }),
       ],
     });
     expect(plain(assign(busy, "M1", "T6"))).toEqual(
@@ -140,8 +140,8 @@ describe("assign", () => {
           {
             code: "next-mission-unreachable",
             nextMissionId: "M6",
-            from: "Stonebridge",
-            to: "Willowmere",
+            from: "Erie",
+            to: "Canton",
             gap: Temporal.Duration.from({ minutes: 45 }),
           },
         ],

@@ -5,7 +5,7 @@ import { corridorRows, fleetRows } from "../board/network";
 import { CorridorTable } from "./CorridorTable";
 import { FleetTable } from "./FleetTable";
 import { HowJudged } from "./HowJudged";
-import { NetworkMap } from "./NetworkMap";
+import { NetworkMapPanel } from "./NetworkMapPanel";
 
 interface NetworkViewProps {
   readonly board: Board;
@@ -15,7 +15,7 @@ interface NetworkViewProps {
   readonly headingRef: Ref<HTMLHeadingElement>;
 }
 
-/** The fleet's terminals, corridors and trucks, as a schematic and as tables, then the rules. */
+/** The fleet's terminals, corridors and trucks, as a map and as tables, then the rules. */
 export function NetworkView({ board, selectedMissionId, onSelect, headingRef }: NetworkViewProps) {
   return (
     <section aria-labelledby="network-heading" className="flex flex-col gap-4">
@@ -23,8 +23,8 @@ export function NetworkView({ board, selectedMissionId, onSelect, headingRef }: 
         The network tonight
       </h2>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="rounded border border-border bg-surface p-3">
-          <NetworkMap night={board.night} />
+        <div className="overflow-hidden rounded border border-border bg-surface">
+          <NetworkMapPanel night={board.night} />
         </div>
         <CorridorTable rows={corridorRows(board.night)} />
       </div>

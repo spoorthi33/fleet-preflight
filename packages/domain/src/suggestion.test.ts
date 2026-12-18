@@ -11,12 +11,12 @@ const workedExample = night({
     truck("T1", { passValidUntil: at("00:40") }),
     truck("T2", { rainCleared: true }),
     truck("T3", { rainCleared: true, passValidUntil: at("07:00") }),
-    truck("T4", { rainCleared: true, passValidUntil: at("02:00"), startTerminal: "Pinecrest" }),
+    truck("T4", { rainCleared: true, passValidUntil: at("02:00"), startTerminal: "Youngstown" }),
     truck("T5"),
   ],
   missions: [
     mission("M1", "T1", "21:30", "01:15"),
-    mission("M3", "T3", "20:00", "21:45", { from: "Stonebridge", to: "Larkfield" }),
+    mission("M3", "T3", "20:00", "21:45", { from: "Erie", to: "Cleveland" }),
   ],
   rain: [rain("A", "21:00", "03:00")],
 });
@@ -57,7 +57,7 @@ describe("suggestions", () => {
         end: at("01:15"),
         risks: [],
         qualifies: {
-          location: "Larkfield",
+          location: "Cleveland",
           freeAt: at("18:00"),
           repositioned: false,
           rainCleared: true,
@@ -71,11 +71,11 @@ describe("suggestions", () => {
   it("reposition adds 45 min", () => {
     const tonight = withCandidates({
       now: at("21:00"),
-      trucks: [truck("T6", { rainCleared: true, startTerminal: "Pinecrest" })],
+      trucks: [truck("T6", { rainCleared: true, startTerminal: "Youngstown" })],
     });
     const t6 = suggestionFor(tonight, "T6");
     expect(t6?.qualifies.repositioned).toBe(true);
-    expect(t6?.qualifies.location).toBe("Pinecrest");
+    expect(t6?.qualifies.location).toBe("Youngstown");
     expect(t6?.delay.total("minutes")).toBe(15);
     expect(t6?.start.toString()).toBe(at("21:45").toString());
   });
@@ -83,7 +83,7 @@ describe("suggestions", () => {
   it("free time is the last mission's end + 30 min", () => {
     const tonight = withCandidates({
       trucks: [truck("T7", { rainCleared: true })],
-      missions: [mission("M7", "T7", "19:00", "21:15", { from: "Stonebridge", to: "Larkfield" })],
+      missions: [mission("M7", "T7", "19:00", "21:15", { from: "Erie", to: "Cleveland" })],
     });
     const t7 = suggestionFor(tonight, "T7");
     expect(t7?.qualifies.freeAt.toString()).toBe(at("21:45").toString());
@@ -92,17 +92,17 @@ describe("suggestions", () => {
 
   it("a truck still on a mission at the start is suggested with a delay", () => {
     const t3 = suggestionFor(workedExample, "T3");
-    expect(t3?.qualifies.location).toBe("Larkfield");
+    expect(t3?.qualifies.location).toBe("Cleveland");
     expect(t3?.qualifies.freeAt.toString()).toBe(at("22:15").toString());
     expect(t3?.delay.total("minutes")).toBe(45);
 
     // Ends at another terminal: 21:45 + 30 turnaround + 45 reposition = 23:00.
     const tonight = withCandidates({
       trucks: [truck("T8", { rainCleared: true })],
-      missions: [mission("M8", "T8", "20:00", "21:45", { from: "Larkfield", to: "Pinecrest" })],
+      missions: [mission("M8", "T8", "20:00", "21:45", { from: "Cleveland", to: "Youngstown" })],
     });
     const t8 = suggestionFor(tonight, "T8");
-    expect(t8?.qualifies.location).toBe("Pinecrest");
+    expect(t8?.qualifies.location).toBe("Youngstown");
     expect(t8?.qualifies.repositioned).toBe(true);
     expect(t8?.delay.total("minutes")).toBe(90);
     expect(t8?.start.toString()).toBe(at("23:00").toString());
@@ -112,7 +112,7 @@ describe("suggestions", () => {
     const tonight = withCandidates({
       now: at("23:00"),
       trucks: [truck("T9", { rainCleared: true })],
-      missions: [mission("M9", "T9", "18:00", "19:00", { from: "Stonebridge", to: "Larkfield" })],
+      missions: [mission("M9", "T9", "18:00", "19:00", { from: "Erie", to: "Cleveland" })],
     });
     const t9 = suggestionFor(tonight, "T9");
     expect(t9?.qualifies.freeAt.toString()).toBe(at("23:00").toString());
@@ -131,15 +131,15 @@ describe("suggestions", () => {
   });
 
   it("finds a truck's location from missions up to the moved start, not the planned start", () => {
-    // M1 was due at 21:30; now is 23:00. T9 ran Larkfield -> Pinecrest 21:40-22:20, after the planned
-    // start, so it is at Pinecrest: free at 23:00, plus 45 min reposition.
+    // M1 was due at 21:30; now is 23:00. T9 ran Cleveland -> Youngstown 21:40-22:20, after the planned
+    // start, so it is at Youngstown: free at 23:00, plus 45 min reposition.
     const tonight = withCandidates({
       now: at("23:00"),
       trucks: [truck("T9", { rainCleared: true })],
-      missions: [mission("X", "T9", "21:40", "22:20", { from: "Larkfield", to: "Pinecrest" })],
+      missions: [mission("X", "T9", "21:40", "22:20", { from: "Cleveland", to: "Youngstown" })],
     });
     const t9 = suggestionFor(tonight, "T9");
-    expect(t9?.qualifies.location).toBe("Pinecrest");
+    expect(t9?.qualifies.location).toBe("Youngstown");
     expect(t9?.qualifies.repositioned).toBe(true);
     expect(t9?.qualifies.freeAt.toString()).toBe(at("23:00").toString());
     expect(t9?.start.toString()).toBe(at("23:45").toString());
@@ -149,14 +149,14 @@ describe("suggestions", () => {
   it("breaks a tie on start and end by mission id, whatever order the night lists them in", () => {
     // Found by the property test with numRuns 20000 (seed 2143503465): two missions on one truck
     // with the same window gave a location that depended on their order in the night.
-    const ma = mission("MA", "T7", "19:00", "20:30", { from: "Larkfield", to: "Stonebridge" });
-    const mb = mission("MB", "T7", "19:00", "20:30", { from: "Larkfield", to: "Willowmere" });
+    const ma = mission("MA", "T7", "19:00", "20:30", { from: "Cleveland", to: "Erie" });
+    const mb = mission("MB", "T7", "19:00", "20:30", { from: "Cleveland", to: "Canton" });
     for (const missions of [
       [ma, mb],
       [mb, ma],
     ]) {
       const tonight = withCandidates({ trucks: [truck("T7", { rainCleared: true })], missions });
-      expect(suggestionFor(tonight, "T7")?.qualifies.location).toBe("Willowmere");
+      expect(suggestionFor(tonight, "T7")?.qualifies.location).toBe("Canton");
     }
   });
 
@@ -180,7 +180,7 @@ describe("suggestions", () => {
   it("skips a truck that breaks R3 with its next mission", () => {
     const tonight = withCandidates({
       trucks: [truck("T6", { rainCleared: true })],
-      missions: [mission("M6", "T6", "01:30", "03:00", { from: "Stonebridge", to: "Larkfield" })],
+      missions: [mission("M6", "T6", "01:30", "03:00", { from: "Erie", to: "Cleveland" })],
     });
     expect(suggestionFor(tonight, "T6")).toBeUndefined();
   });
@@ -190,28 +190,28 @@ describe("suggestions", () => {
     const tonight = withCandidates({
       trucks: [truck("T3", { rainCleared: true })],
       missions: [
-        mission("M3", "T3", "20:00", "21:45", { from: "Stonebridge", to: "Larkfield" }),
-        mission("M4", "T3", "02:15", "03:00", { from: "Larkfield", to: "Stonebridge" }),
+        mission("M3", "T3", "20:00", "21:45", { from: "Erie", to: "Cleveland" }),
+        mission("M4", "T3", "02:15", "03:00", { from: "Cleveland", to: "Erie" }),
       ],
     });
     expect(suggestionFor(tonight, "T3")).toBeUndefined();
   });
 
   it("skips a truck that could not reach its next mission at another terminal", () => {
-    // M1 ends at Stonebridge at 01:15; M6 starts at Willowmere at 02:00. The 45 min gap passes R3, but
+    // M1 ends at Erie at 01:15; M6 starts at Canton at 02:00. The 45 min gap passes R3, but
     // the truck needs 01:15 + 30 + 45 = 02:30.
     const tonight = withCandidates({
       trucks: [truck("T6", { rainCleared: true })],
-      missions: [mission("M6", "T6", "02:00", "03:00", { from: "Willowmere", to: "Stonebridge" })],
+      missions: [mission("M6", "T6", "02:00", "03:00", { from: "Canton", to: "Erie" })],
     });
     expect(suggestionFor(tonight, "T6")).toBeUndefined();
   });
 
   it("checks every next mission that starts at the same time, whatever order the night lists them in", () => {
-    // M1 ends at Stonebridge at 01:15. MA leaves Stonebridge at 02:00 (45 min, enough turnaround);
-    // MB leaves Willowmere at 02:00 (needs 75 min). T7 can't reach MB, so it can't take M1.
-    const ma = mission("MA", "T7", "02:00", "03:00", { from: "Stonebridge", to: "Larkfield" });
-    const mb = mission("MB", "T7", "02:00", "03:00", { from: "Willowmere", to: "Larkfield" });
+    // M1 ends at Erie at 01:15. MA leaves Erie at 02:00 (45 min, enough turnaround);
+    // MB leaves Canton at 02:00 (needs 75 min). T7 can't reach MB, so it can't take M1.
+    const ma = mission("MA", "T7", "02:00", "03:00", { from: "Erie", to: "Cleveland" });
+    const mb = mission("MB", "T7", "02:00", "03:00", { from: "Canton", to: "Cleveland" });
     for (const missions of [
       [ma, mb],
       [mb, ma],
@@ -224,7 +224,7 @@ describe("suggestions", () => {
   it("allows a next mission at another terminal starting exactly at end + 30 + 45", () => {
     const tonight = withCandidates({
       trucks: [truck("T6", { rainCleared: true })],
-      missions: [mission("M6", "T6", "02:30", "03:30", { from: "Willowmere", to: "Stonebridge" })],
+      missions: [mission("M6", "T6", "02:30", "03:30", { from: "Canton", to: "Erie" })],
     });
     expect(suggestionFor(tonight, "T6")?.delay.total("minutes")).toBe(0);
   });
@@ -232,7 +232,7 @@ describe("suggestions", () => {
   it("a next mission from the same terminal needs only the turnaround", () => {
     const tonight = withCandidates({
       trucks: [truck("T6", { rainCleared: true })],
-      missions: [mission("M6", "T6", "01:45", "03:00", { from: "Stonebridge", to: "Willowmere" })],
+      missions: [mission("M6", "T6", "01:45", "03:00", { from: "Erie", to: "Canton" })],
     });
     expect(suggestionFor(tonight, "T6")?.delay.total("minutes")).toBe(0);
   });

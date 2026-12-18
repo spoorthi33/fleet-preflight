@@ -31,22 +31,23 @@ Invented for the board; not measured or based on any real fleet. Defined in
 - Night: Thu 2026-12-17, 18:00 to Fri 06:00 UTC, seen at 20:40 (`now`).
 - Fleet: 10 trucks (T-001, T-003, T-004, T-005, T-007, T-008, T-009, T-010, T-011, T-014); 3 are
   rain-cleared. 15 missions.
-- Terminals: 5, all fictional: Larkfield, Stonebridge, Willowmere, Pinecrest, Kettle Rock.
-- Corridors: 5, A to E. Lanes: A Larkfield-Stonebridge, B Willowmere-Pinecrest,
-  C Stonebridge-Kettle Rock, D Kettle Rock-Pinecrest and Kettle Rock-Willowmere,
-  E Willowmere-Larkfield.
+- Terminals: 5, in real towns around Lake Erie: Cleveland, Erie, Canton, Youngstown, Pittsburgh.
+- Corridors: 5, A to E. Lanes: A Cleveland-Erie (I-90 along the lake), B Canton-Youngstown,
+  C Erie-Pittsburgh (I-79), D Pittsburgh-Youngstown and Pittsburgh-Canton, E Canton-Cleveland (I-77).
+- The places are real, but drive times are simplified (see Simplifications), and the rain is
+  simulated, not real weather.
 - Forecast: with rain on, corridor A 21:00 to 03:00. With rain off, no rain anywhere.
 - Network: each line is a lane, labelled with its corridor. Lanes run both ways. The board's Network
   view draws the same picture from the night's data, with tonight's mission counts and rain.
 
 ```mermaid
 graph LR
-  LF[Larkfield] ---|A| SB[Stonebridge]
-  WM[Willowmere] ---|B| PC[Pinecrest]
-  SB ---|C| KR[Kettle Rock]
-  KR ---|D| PC
-  KR ---|D| WM
-  WM ---|E| LF
+  CLE[Cleveland] ---|A| ERI[Erie]
+  CAN[Canton] ---|B| YNG[Youngstown]
+  ERI ---|C| PIT[Pittsburgh]
+  PIT ---|D| YNG
+  PIT ---|D| CAN
+  CAN ---|E| CLE
 ```
 
 - Mission times, passes and flags were picked so the rules give the story the board needs (4 blocked

@@ -23,15 +23,15 @@ export interface Point {
 export const MAP_SIZE = { width: 400, height: 280 } as const;
 
 /**
- * Where each terminal sits on the schematic map. Presentation only: the places are invented, so
- * this is not geography. A new terminal fails to compile until it has a place.
+ * Where each terminal sits on the schematic map. Presentation only: a schematic, not to scale,
+ * though each terminal sits roughly where its town is. A new terminal fails to compile until it has a place.
  */
 export const TERMINAL_POSITIONS: Readonly<Record<Terminal, Point>> = {
-  Larkfield: { x: 70, y: 50 },
-  Stonebridge: { x: 330, y: 50 },
-  Pinecrest: { x: 200, y: 140 },
-  Willowmere: { x: 70, y: 230 },
-  "Kettle Rock": { x: 330, y: 230 },
+  Cleveland: { x: 70, y: 50 },
+  Erie: { x: 330, y: 50 },
+  Youngstown: { x: 200, y: 140 },
+  Canton: { x: 70, y: 230 },
+  Pittsburgh: { x: 330, y: 230 },
 };
 
 /** One lane on the map. */

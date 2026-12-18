@@ -16,6 +16,7 @@
     "@fontsource-variable/geist": "5.3.1",
     "@vercel/speed-insights": "2.1.1",
     "lucide-react": "1.90.0",
+    "maplibre-gl": "6.22.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "temporal-polyfill": "1.0.9"
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@babel/core": "7.29.19",
+    "@maplibre/maplibre-gl-style-spec": "27.5.0",
     "@playwright/test": "1.66.0",
     "@rolldown/plugin-babel": "0.3.2",
     "@tailwindcss/vite": "4.3.5",
@@ -31,6 +33,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "babel-plugin-react-compiler": "1.0.0",
+    "fast-check": "4.11.0",
     "rolldown": "1.4.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",

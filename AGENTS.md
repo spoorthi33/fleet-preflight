@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Fleet Preflight: launch readiness and dispatch for a fictional driverless truck fleet,
-built to keep up on bad nights. All company names, trucks, routes and data are fictional.
+built to keep up on bad nights. The towns are real; company names, trucks, missions and data are fictional.
 
 ## Where things live
 
@@ -107,6 +107,17 @@ Created in task P0-1. Keep this list true as scripts change.
 - Browser tests: `page.goto` resolves before the app mounts, because `main.tsx` awaits its imports. Wait
   for something the app renders before asserting that something is absent. Init scripts also run in
   `about:blank`, where `sessionStorage` throws, so check `location.origin` first.
+- Browser tests never reach the map service: the fixture answers its style URLs with a stub style.
+  To test the fallback, `test.use({ mapService: "blocked" })` (see `apps/web/e2e/map-service.ts`).
+- Prettier reads `.prettierignore` from where it runs. Run `pnpm format` from the root; run inside
+  `apps/web`, it reformats the generated `road-shapes.json`.
+- Start each task's session inside the worktree it edits; the stop hook checks CLAUDE_PROJECT_DIR.
+- MapLibre's CSS makes its container `position: relative; overflow: hidden`, which overrides
+  Tailwind's `absolute inset-0` and leaves a zero-height, empty map. Size the container with
+  `h-full w-full` inside a box that has a height (`apps/web/src/ui/map-box.ts`).
+- MapLibre 6 loads its worker from a URL next to its own module, which Vite doesn't emit.
+  `RealMap.tsx` imports `maplibre-gl/dist/maplibre-gl-worker.mjs?url` and calls `setWorkerUrl`; keep
+  both when upgrading MapLibre.
 - Claude Code can't read or write .env files (deny rule); the owner creates them. The rule matches
   every name starting with `.env`, and an allow rule can't override a deny, so a template, if we ever
   need one, is named `env.example` (no leading dot).

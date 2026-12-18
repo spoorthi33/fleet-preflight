@@ -11,7 +11,8 @@ run, why not, and which truck could take over.
 
 <img src="docs/images/board-390.png" width="300" alt="The board on a 390 px phone: trips grouped by status as cards, with the first blocked trip open to show why and which trucks could take it.">
 
-All company names, trucks, routes and data are fictional.
+The five towns are real; company names, trucks, trips and data are fictional, and the rain is
+simulated.
 
 ## What you can do
 
@@ -24,7 +25,7 @@ All company names, trucks, routes and data are fictional.
 
 In the app, a trip is called a mission, and a route is a lane; lanes are grouped into corridors A–E.
 
-The night has five terminals and six routes. Each truck has a rain clearance and an inspection pass that runs out at a set time. The numbers below are estimates,
+The night has five terminals and six routes around Lake Erie. Each truck has a rain clearance and an inspection pass that runs out at a set time. The numbers below are estimates,
 listed in [docs/assumptions.md](docs/assumptions.md); the full rules with worked examples are in
 [docs/rules.md](docs/rules.md).
 
@@ -84,8 +85,9 @@ deployed on Vercel.
 - **Tests:** 300+ unit and property-based tests (Vitest and fast-check). Property tests run with a
   random seed and print it on failure.
 - **Browser tests:** Playwright runs the production build in Chromium, at desktop and phone sizes,
-  with every outside host blocked and no retries. They cover the opening screen, the night's counts,
-  Assign, and focus and scrolling across layouts.
+  with every outside host blocked (the map gets a stub style) and no retries. They cover the opening
+  screen, the night's counts, Assign, focus and scrolling across layouts, and the map: its labels,
+  a theme switch and the fallback.
 - **Accessibility check:** axe scans Timeline, List and Network in light and dark, at both sizes, with
   and without a mission open. Any moderate, serious or critical violation fails it.
 - **CI** on every pull request: format, lint (Oxlint), typecheck, tests, unused code (knip), build,
@@ -116,7 +118,8 @@ pnpm e2e
 
 ## Privacy
 
-No cookies. Vercel Speed Insights collects anonymous page-speed numbers.
+No cookies. Map tiles come from OpenFreeMap (no cookies). Vercel Speed Insights collects anonymous
+page-speed numbers.
 
 ## License
 

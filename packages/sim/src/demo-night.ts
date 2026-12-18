@@ -63,51 +63,51 @@ function mission(
 
 function trucks(): Truck[] {
   return [
-    truck("T-001", false, "14:00", "Larkfield"),
-    truck("T-003", false, "12:00", "Kettle Rock"),
-    truck("T-004", false, "13:00", "Willowmere"),
+    truck("T-001", false, "14:00", "Cleveland"),
+    truck("T-003", false, "12:00", "Pittsburgh"),
+    truck("T-004", false, "13:00", "Canton"),
     // Pass runs out at 00:30, mid-way through M-112.
-    truck("T-005", false, "00:30", "Stonebridge"),
+    truck("T-005", false, "00:30", "Erie"),
     // Pass runs out 40 minutes after M-120 ends.
-    truck("T-007", false, "02:40", "Kettle Rock"),
+    truck("T-007", false, "02:40", "Pittsburgh"),
     // Pass too short for M-114, which was moved to T-009 before 20:40.
-    truck("T-008", false, "01:00", "Pinecrest"),
-    truck("T-009", false, "15:00", "Willowmere"),
-    truck("T-010", true, "10:00", "Willowmere"),
-    truck("T-011", true, "09:00", "Pinecrest"),
+    truck("T-008", false, "01:00", "Youngstown"),
+    truck("T-009", false, "15:00", "Canton"),
+    truck("T-010", true, "10:00", "Canton"),
+    truck("T-011", true, "09:00", "Youngstown"),
     // The idle spare: rain-cleared, longest pass, no missions.
-    truck("T-014", true, "18:00", "Larkfield"),
+    truck("T-014", true, "18:00", "Cleveland"),
   ];
 }
 
 function missions(): Mission[] {
   return [
-    mission("M-101", "T-005", "Stonebridge", "Larkfield", "18:00", "20:00"),
-    mission("M-104", "T-008", "Pinecrest", "Kettle Rock", "18:30", "21:00"),
-    mission("M-106", "T-001", "Larkfield", "Stonebridge", "22:00", "01:00"),
-    mission("M-109", "T-003", "Larkfield", "Stonebridge", "03:15", "05:45"),
-    mission("M-112", "T-005", "Larkfield", "Stonebridge", "21:30", "01:30"),
-    mission("M-114", "T-009", "Willowmere", "Pinecrest", "23:00", "03:00"),
-    mission("M-115", "T-003", "Kettle Rock", "Stonebridge", "19:00", "22:00"),
-    mission("M-116", "T-003", "Stonebridge", "Larkfield", "23:30", "02:30"),
-    mission("M-118", "T-004", "Willowmere", "Larkfield", "19:00", "21:30"),
-    mission("M-119", "T-010", "Willowmere", "Larkfield", "19:30", "22:00"),
-    mission("M-120", "T-007", "Kettle Rock", "Pinecrest", "22:00", "02:00"),
-    mission("M-121", "T-001", "Stonebridge", "Kettle Rock", "02:00", "04:30"),
-    mission("M-123", "T-011", "Willowmere", "Kettle Rock", "23:30", "02:00"),
-    mission("M-125", "T-011", "Pinecrest", "Willowmere", "18:30", "20:30"),
-    mission("M-127", "T-004", "Larkfield", "Stonebridge", "02:00", "05:00"),
+    mission("M-101", "T-005", "Erie", "Cleveland", "18:00", "20:00"),
+    mission("M-104", "T-008", "Youngstown", "Pittsburgh", "18:30", "21:00"),
+    mission("M-106", "T-001", "Cleveland", "Erie", "22:00", "01:00"),
+    mission("M-109", "T-003", "Cleveland", "Erie", "03:15", "05:45"),
+    mission("M-112", "T-005", "Cleveland", "Erie", "21:30", "01:30"),
+    mission("M-114", "T-009", "Canton", "Youngstown", "23:00", "03:00"),
+    mission("M-115", "T-003", "Pittsburgh", "Erie", "19:00", "22:00"),
+    mission("M-116", "T-003", "Erie", "Cleveland", "23:30", "02:30"),
+    mission("M-118", "T-004", "Canton", "Cleveland", "19:00", "21:30"),
+    mission("M-119", "T-010", "Canton", "Cleveland", "19:30", "22:00"),
+    mission("M-120", "T-007", "Pittsburgh", "Youngstown", "22:00", "02:00"),
+    mission("M-121", "T-001", "Erie", "Pittsburgh", "02:00", "04:30"),
+    mission("M-123", "T-011", "Canton", "Pittsburgh", "23:30", "02:00"),
+    mission("M-125", "T-011", "Youngstown", "Canton", "18:30", "20:30"),
+    mission("M-127", "T-004", "Cleveland", "Erie", "02:00", "05:00"),
   ];
 }
 
 function lanes(): LaneCorridor[] {
   return [
-    { from: "Larkfield", to: "Stonebridge", corridor: "A" },
-    { from: "Willowmere", to: "Pinecrest", corridor: "B" },
-    { from: "Stonebridge", to: "Kettle Rock", corridor: "C" },
-    { from: "Kettle Rock", to: "Pinecrest", corridor: "D" },
-    { from: "Kettle Rock", to: "Willowmere", corridor: "D" },
-    { from: "Willowmere", to: "Larkfield", corridor: "E" },
+    { from: "Cleveland", to: "Erie", corridor: "A" },
+    { from: "Canton", to: "Youngstown", corridor: "B" },
+    { from: "Erie", to: "Pittsburgh", corridor: "C" },
+    { from: "Pittsburgh", to: "Youngstown", corridor: "D" },
+    { from: "Pittsburgh", to: "Canton", corridor: "D" },
+    { from: "Canton", to: "Cleveland", corridor: "E" },
   ];
 }
 

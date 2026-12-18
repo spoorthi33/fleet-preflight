@@ -1,0 +1,10 @@
+/* MapLibre's attribution box is translucent white, which reads poorly over the dark base map. In the
+   dark theme it takes the page's own surface and text colours. Loaded with the map's chunk only. */
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--fg);
+}
+
+.dark .maplibregl-ctrl-attrib a {
+  color: var(--fg);
+}

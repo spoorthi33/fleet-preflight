@@ -2,6 +2,83 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-18: P0-10 real map and real towns
+
+- Renamed the terminals to real towns: Larkfield → Cleveland, Stonebridge → Erie, Pinecrest →
+  Youngstown, Willowmere → Canton, Kettle Rock → Pittsburgh. Lanes, corridors and mission times are
+  unchanged. Nothing ranks by terminal name, so every verdict is the same: 4 blocked, 2 at risk,
+  1 reassigned, 8 ready with rain; 1, 1, 1, 12 without. The P0-5 entry below keeps the old names.
+- The Network view is now a MapLibre map on OpenFreeMap tiles (ADR 0003), with the drawn map as the
+  fallback. Road shapes come from one OSRM run per lane (`node scripts/fetch-road-shapes.ts`). The
+  script checks from the route's step refs that A uses I-90, C I-79 and E I-77. Simplified to
+  0.0005° (under 2 px at zoom 11), six lanes come to 14,035 bytes.
+- Bundle, against main at d8ecc28: initial JS 296.55 → 299.52 kB raw (+2.97), 92.71 → 95.06 kB gzip
+  (+2.35); CSS 24.20 → 26.57 kB (+2.37, +0.41 gzip). The map chunk is 1,115 kB (311 kB gzip), plus
+  71 kB CSS and a 525 kB worker, loaded the first time the Network view opens. Rolldown moved 18 kB
+  of board code that both sides use into a shared chunk, which counts in the initial figure.
+- The radar is a seeded heatmap along route A's road (`radarPoints`), with a slow sway east and back
+  (`driftRadar`), both pure and property-tested. The first version was solid red: 14 points per cell
+  within 6 km saturate the heatmap. Wider cells, strengths skewed towards light rain and a lower
+  intensity give mostly green with a few yellow to red cores.
+- Surprise: the first screenshots showed an empty map, though the markers and attribution were in
+  the DOM. MapLibre's CSS sets `.maplibregl-map { position: relative; overflow: hidden }` on the
+  container, which overrode Tailwind's `absolute inset-0`: zero height, everything clipped. The
+  container now fills its box by size (`h-full w-full`).
+- Surprise: MapLibre 6's ES module loads its worker from `new URL("./maplibre-gl-worker.mjs",
+import.meta.url)`, which Vite's bundle doesn't have. A `?url` import emits the worker as an asset,
+  and `setWorkerUrl` points MapLibre at it.
+- MapLibre 6 is WebGL2-only, so the fallback check asks for `webgl2` and nothing else.
+- The board builds a new night on every click. Keyed only on the night object, the map would have
+  rebuilt its markers and reset the radar on each selection. `mapSignature` (terminals, lanes with
+  counts, rain) decides when the map redraws.
+- OpenFreeMap's place layers use expression filters today. The label hiding also handles legacy
+  filters and layers with no filter, because the two syntaxes can't be mixed in one `all`.
+- Checked with Playwright 1.66.0 (outside the repo) on the production build at 390 and 1440 px:
+  - Light and dark, with the live theme switch both ways: routes and radar survive the restyle, and
+    no town is named twice in either style.
+  - Rain on and off; selecting a mission keeps the same markers.
+  - Reduced motion holds the radar still. A plain wheel scrolls the page and shows the Ctrl hint;
+    Ctrl + wheel zooms.
+  - At zoom 11, routes C and D sit on the roads.
+  - Blocking tiles.openfreemap.org shows the fallback.
+  - Leaving and reopening the view leaves one map, in the dev build (StrictMode) and the production
+    build.
+  - No console errors apart from the blocked request.
+- Review fixes:
+  - Before the map is ready, only a failed request for the style itself sends it to the fallback
+    (`isStyleLoadError`). Sprite, glyph, source and tile errors never do.
+  - The 8 s limit starts when the map is created, so a slow download of the map chunk doesn't use it
+    up. The chunk download has its own 20 s limit.
+  - Badges and radar use the same straight-line fallback as the route line, for a lane with no
+    fetched shape.
+  - The label hiding read `name` while the labels show `coalesce(name_en, name)`, so it now checks
+    both fields.
+  - The road-shapes script parses the routing response with Zod (a root dev dependency, script only).
+- After P0-11 merged, the Network view's axe and focus tests failed: the guard aborted the style
+  request, and Chromium logs that as `Failed to load resource: net::ERR_BLOCKED_BY_CLIENT`, a
+  `console.error`. The fixture now serves a stub style for the map service by default, so those tests
+  get the real map without the network. `test.use({ mapService: "blocked" })` leaves the service
+  blocked and expects its abort messages.
+- New browser tests (`e2e/map.spec.ts`): terminal names, badges and rain label with the stub style,
+  and after the rain switch; a live theme switch to the dark style; the fallback with the service
+  blocked; the real map surviving an aborted sprite and glyphs.
+  - The theme test caught a real bug. The style URLs had moved to a shared constant, one call still
+    used the old name, and Vite builds without type-checking.
+  - The sprite test passes even with the old "any error before ready" rule, because MapLibre 6.22
+    fires `style.load` before the sprite request settles. The unit tests cover the rule itself.
+- Second review, fixed:
+  - A lane finds its road whichever way round the night lists it; a road fetched both ways keeps
+    its own.
+  - If setup after creating the map throws, the map is removed, so its WebGL context is freed.
+  - When the drift stops (reduced motion, a hidden tab, unmount), the radar goes back to its
+    starting position. A browser test compares screenshots of the map without its corners: on the
+    phone, the card's rounded border repaints its four corner pixels one colour level off.
+  - Radar and route updates catch their failures: ignored once the map is removed, a
+    `console.warn` while it is up.
+  - The dark attribution box mixes the page's `--surface` instead of copying its value.
+- Animation time (the radar drift) counts milliseconds on purpose: it isn't domain time, so the
+  Temporal rule doesn't apply to it.
+
 ## 2026-12-18: P0-11 browser tests and an accessibility check
 
 - Playwright 1.66.0 and @axe-core/playwright 4.14.1 now run in the repo (`pnpm e2e`) and in a new

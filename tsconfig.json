@@ -3,7 +3,9 @@
   "compilerOptions": {
     "types": ["node"],
     // Scripts run directly under Node, which strips types: no enums or parameter properties.
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true,
+    // Node needs the .ts extension on relative imports; tsc emits nothing, so it may allow them.
+    "allowImportingTsExtensions": true
   },
   "include": ["vitest.config.ts", "vitest.temporal-pin.ts", "scripts/**/*.ts"]
 }

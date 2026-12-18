@@ -43,6 +43,8 @@ const STILLS: readonly Still[] = [
       },
     ];
   }),
+  // Link previews cache this image by URL: when it changes, bump `?v=` on og:image and twitter:image in
+  // index.html (and in src/page-meta.test.ts).
   {
     path: join(web, "public/og-image.png"),
     theme: "dark",

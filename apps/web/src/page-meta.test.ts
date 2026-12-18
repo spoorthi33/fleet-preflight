@@ -20,8 +20,8 @@ function meta(key: string): string | undefined {
 describe("page metadata", () => {
   it("gives absolute og:url and image URLs on the live site", () => {
     expect(meta("og:url")).toBe(`${LIVE_URL}/`);
-    expect(meta("og:image")).toBe(`${LIVE_URL}/og-image.png`);
-    expect(meta("twitter:image")).toBe(`${LIVE_URL}/og-image.png`);
+    expect(meta("og:image")).toBe(`${LIVE_URL}/og-image.png?v=2`);
+    expect(meta("twitter:image")).toBe(`${LIVE_URL}/og-image.png?v=2`);
   });
 
   it("points the preview image at a file in public/", () => {

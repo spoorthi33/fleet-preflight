@@ -1,4 +1,5 @@
 import { demoNightSpan } from "@fleet-preflight/sim";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -14,11 +15,21 @@ import {
 import { introSentence, introShort } from "./board/describe";
 import { timelineSpan } from "./board/timeline-scale";
 import { readIntroClosed, saveIntroClosed } from "./intro";
+import {
+  logoMotion,
+  logoTruckMode,
+  prefersReducedMotion,
+  readOpeningSeen,
+  saveOpeningSeen,
+  sessionStore,
+  shouldPlayOpening,
+} from "./opening";
 import { browserStorage } from "./theme";
 import { IntroNote } from "./ui/IntroNote";
 import { MissionCards } from "./ui/MissionCards";
 import { MissionTable } from "./ui/MissionTable";
 import { NetworkView } from "./ui/NetworkView";
+import { OpeningScreen } from "./ui/OpeningScreen";
 import { RefusedNotice } from "./ui/RefusedNotice";
 import { ThemeControl } from "./ui/ThemeControl";
 import { Timeline } from "./ui/Timeline";
@@ -35,6 +46,15 @@ export function App() {
   const wide = useWide();
   const shown = effectiveView(view, wide);
   const [introClosed, setIntroClosed] = useState(() => readIntroClosed(browserStorage()));
+  // Decided once, in the first render, so the board never waits for the opening.
+  const [motion] = useState(() => {
+    const reducedMotion = prefersReducedMotion();
+    const openingPlays = shouldPlayOpening({ reducedMotion, ...readOpeningSeen(sessionStore()) });
+    return { openingPlays, logo: logoTruckMode({ reducedMotion, openingPlays }) };
+  });
+  const [openingShown, setOpeningShown] = useState(motion.openingPlays);
+  /** The opening started to fade or went away, so the logo truck can drive in. */
+  const [openingLetGo, setOpeningLetGo] = useState(false);
   const panelHeading = useRef<HTMLHeadingElement>(null);
   const networkHeading = useRef<HTMLHeadingElement>(null);
   const viewSwitch = useRef<HTMLFieldSetElement>(null);
@@ -130,6 +150,7 @@ export function App() {
         rainOnCorridorA={state.rainOnCorridorA}
         onRainChange={(on) => setState((current) => setRain(current, on))}
         themeControl={<ThemeControl />}
+        logoMotion={logoMotion(motion.logo, openingLetGo)}
       />
 
       <Toolbar
@@ -213,6 +234,22 @@ export function App() {
           <WhyPanel selected={board.selected} headingRef={panelHeading} onAssign={assignTruck} />
         )}
       </div>
+
+      {openingShown && (
+        <OpeningScreen
+          onFadeStart={() => setOpeningLetGo(true)}
+          onDone={() => {
+            // Seen only once it ended or was skipped, so a tab that loaded in the background and
+            // never showed it plays it when the visitor gets there.
+            saveOpeningSeen(sessionStore());
+            setOpeningShown(false);
+            setOpeningLetGo(true);
+          }}
+        />
+      )}
+
+      {/* Anonymous page-speed numbers for Vercel. Renders nothing; adds its script after mount. */}
+      <SpeedInsights />
     </div>
   );
 }

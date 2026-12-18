@@ -1,34 +1,114 @@
 # Fleet Preflight
 
-_Launch readiness and dispatch for a driverless truck fleet, built to keep up on bad nights._
+A dispatch board for a fictional fleet of driverless trucks on a stormy night: which trips can still
+run, why not, and which truck could take over.
 
-> Work in progress. Current phase: 0, a normal night.
+[![CI](https://github.com/spoorthi33/fleet-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/spoorthi33/fleet-preflight/actions/workflows/ci.yml)
 
-## The question that started this
+**Live site: <https://fleet-preflight.vercel.app>**
 
-When tonight's forecast turns to rain, which planned missions can still run, on which trucks,
-and how quickly does the dispatch board catch up while dozens of trucks change state at once?
+![The board at 1440 px: trips on a timeline per truck, colored by status, with rain on corridor A and the selected trip's reasons and takeover trucks on the right.](docs/images/board-1440.png)
 
-## What it does
+<img src="docs/images/board-390.png" width="300" alt="The board on a 390 px phone: trips grouped by status as cards, with the first blocked trip open to show why and which trucks could take it.">
 
-Coming in Phase 0.
+All company names, trucks, routes and data are fictional.
 
-## Guarantees
+## What you can do
 
-Coming in Phase 2.
+- Turn rain on and off for corridor A, and watch trips change status.
+- Open a trip to see why it got its status, in plain words.
+- Give a blocked trip to one of the suggested trucks.
+- Switch between Timeline, List and Network views.
 
-## Architecture
+## How it decides
 
-Coming in Phase 0.
+In the app, a trip is called a mission, and a route is a lane; lanes are grouped into corridors A–E.
 
-## Decisions
+The night has five terminals and six routes. Each truck has a rain clearance and an inspection pass that runs out at a set time. The numbers below are estimates,
+listed in [docs/assumptions.md](docs/assumptions.md); the full rules with worked examples are in
+[docs/rules.md](docs/rules.md).
 
-Every decision someone could question has a note in [`docs/decisions`](docs/decisions).
+A trip is **blocked** if any of these is true. Every reason that applies is shown, not just the first.
 
-## Assumptions
+- **Weather:** rain is forecast on its corridor during the trip, and the truck isn't cleared for rain.
+- **Pass:** the truck's pass runs out before the trip ends. Running out exactly at the end is fine.
+- **Turnaround:** another trip on the same truck is less than 30 minutes before or after it.
 
-Every invented rule and simulated rate is listed in [`docs/assumptions.md`](docs/assumptions.md).
-All company names, trucks, routes and data in this repo are fictional.
+If nothing blocks it, a trip is **at risk** if:
+
+- rain on its corridor comes within 30 minutes of the trip, for a truck not cleared for rain; or
+- the truck's pass runs out less than 60 minutes after the trip ends.
+
+Status is the first that applies: **blocked**, then **at risk**, then **reassigned** (moved to another
+truck or time tonight), then **ready**.
+
+**Takeover suggestions.** For a trip, every other truck is tried:
+
+1. Find where the truck will be and when it's free: the end of its last trip before this one, plus 30
+   minutes turnaround, or its start terminal and the current time.
+2. If that isn't the trip's starting terminal, add 45 minutes to get there.
+3. The trip starts at the later of its planned start and that time. The difference is the delay.
+4. The moved trip must pass the weather, pass and turnaround rules on that truck, and the truck must
+   still reach its next trip in time.
+
+Trucks that pass are ranked by shortest delay, then the most pass time left after the trip, then truck
+id. The board shows up to three. Assigning one moves the trip and records where it was planned, so it
+shows as reassigned.
+
+## How it works
+
+The rules are pure functions with no I/O and no clock: the current time is part of the night's data.
+A reason is data (a code and its facts), and the web app turns it into words
+([ADR 0002](docs/decisions/0002-reasons-are-data.md)).
+
+```mermaid
+flowchart LR
+  sim["packages/sim<br/>demoNight({ rainOnCorridorA })"] --> night["Night<br/>trucks, trips, routes, rain, now"]
+  night --> rules["packages/domain<br/>evaluateNight · suggestTrucks · assign"]
+  rules --> verdicts["Verdicts and reasons<br/>status + reason codes"]
+  state["BoardState<br/>rain on/off, assigns, selected trip"] --> board
+  verdicts --> board["apps/web board-state.ts<br/>deriveBoard: replays assigns,<br/>verdicts, suggestions"]
+  board --> words["describe.ts · format.ts<br/>reasons to words"]
+  words --> views["Views<br/>Timeline · List (table or phone cards) · Network<br/>Why panel"]
+  views -- "rain switch, Assign, select" --> state
+```
+
+Every change (rain, an assign, a selection) updates `BoardState`. `deriveBoard` rebuilds the night from
+it, replaying each assign through `assign`, so the board is always a function of that state.
+
+## How it's built and checked
+
+React 19, Vite, Tailwind CSS 4 and TypeScript, with the Temporal API for time, in a pnpm workspace,
+deployed on Vercel.
+
+- **Tests:** 300+ unit and property-based tests (Vitest and fast-check). Property tests run with a
+  random seed and print it on failure.
+- **CI** on every pull request: format, lint (Oxlint), typecheck, tests, unused code (knip) and build.
+- **Guard:** secret scanning with gitleaks on every pull request.
+- **Ruleset on main:** changes land only through a pull request, squash-merged, with CI and Guard
+  passing on an up-to-date branch. No force pushes or deletion.
+- **Decisions:** one note per decision someone could question, in [docs/decisions](docs/decisions).
+- **Dev log:** what happened in each step, and what surprised me, in [docs/devlog.md](docs/devlog.md).
+
+## Run it locally
+
+Needs Node 26 and pnpm 12.29.0.
+
+```sh
+pnpm install
+pnpm dev        # http://localhost:5173
+pnpm test
+```
+
+All checks, as CI runs them:
+
+```sh
+pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm knip && pnpm build
+```
+
+## Privacy
+
+No cookies. Vercel Speed Insights collects anonymous page-speed numbers.
 
 ## License
 

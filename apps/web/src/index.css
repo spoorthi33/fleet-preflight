@@ -29,6 +29,14 @@
   --reassigned-fill: #e2ecfe;
   --reassigned-line: #2c68d6;
   --reassigned-text: #173f8f;
+
+  /* The truck drawing (ui/LogoTruck.tsx). */
+  --truck-ink: #173f8f;
+  --truck-trailer: #dce8fd;
+  --truck-cab: #8db4f2;
+  --truck-window: #ffffff;
+  --truck-wheel: #ffffff;
+  --truck-amber: #f0a43a;
 }
 
 .dark {
@@ -56,6 +64,14 @@
   --reassigned-fill: #122544;
   --reassigned-line: #5b9bff;
   --reassigned-text: #c2d8ff;
+
+  /* A light outline reads on the dark background; the panels go deep so it stands out. */
+  --truck-ink: #a9c8ff;
+  --truck-trailer: #1a2b47;
+  --truck-cab: #2f5ba8;
+  --truck-window: #dce8fd;
+  --truck-wheel: #151a21;
+  --truck-amber: #f2b155;
 }
 
 @theme inline {
@@ -108,6 +124,149 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * The truck (ui/LogoTruck.tsx). The speed lines show only while their animation runs, so a parked
+ * truck, or one in a browser that runs no animations, never shows them frozen. --bob is in the
+ * drawing's units: about 1 screen pixel at each size.
+ */
+.logo-truck {
+  --bob: -0.5px;
+}
+.logo-truck .speed {
+  opacity: 0;
+  transform-box: fill-box;
+}
+/* On the SVG itself: a value on the wrapper would lose to .logo-truck's own. */
+.logo-slot .logo-truck {
+  --bob: -2.8px;
+}
+.logo-slot[data-motion="hidden"] {
+  opacity: 0;
+}
+
+/* Opening screen (ui/OpeningScreen.tsx): about 1.5 s in all. */
+.opening-rain {
+  inset: -120px;
+  opacity: 0.18;
+  background-image: repeating-linear-gradient(105deg, transparent 0 22px, var(--accent) 22px 23px);
+  /* Cuts the lines into streaks. Perpendicular to them, so moving along it keeps the lines put. */
+  mask-image: repeating-linear-gradient(15deg, #000 0 40px, transparent 40px 70px);
+}
+.opening-road {
+  background-image:
+    repeating-linear-gradient(90deg, var(--muted) 0 24px, transparent 24px 44px),
+    linear-gradient(var(--border), var(--border));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-truck[data-moving] .speed {
+    animation: speed-flow 0.4s linear infinite;
+  }
+  .logo-truck[data-moving] .body {
+    animation: truck-bob 0.24s ease-in-out infinite alternate;
+  }
+  .logo-slot[data-motion="drive"] {
+    animation: logo-drive 0.8s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
+  .opening-rain {
+    animation: rain-fall 0.5s linear infinite;
+  }
+  .opening-road {
+    animation: road-dash 0.35s linear infinite;
+  }
+  .opening-truck {
+    animation: opening-drive 1.2s both;
+  }
+  .opening-text {
+    animation: opening-text 0.3s ease-out 0.3s both;
+  }
+  .opening[data-fading] {
+    animation: opening-fade 0.3s ease-in forwards;
+  }
+}
+
+@keyframes speed-flow {
+  0% {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@keyframes truck-bob {
+  to {
+    transform: translateY(var(--bob));
+  }
+}
+
+@keyframes logo-drive {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* One period of the streak mask, along its direction (15deg), downwards: 70px * (sin, cos). */
+@keyframes rain-fall {
+  to {
+    transform: translate(-18.1px, 67.6px);
+  }
+}
+
+@keyframes road-dash {
+  to {
+    background-position:
+      -44px 0,
+      0 0;
+  }
+}
+
+/* In from the left, slow through the middle, out to the right. */
+@keyframes opening-drive {
+  0% {
+    transform: translateX(calc(-50vw - 100%));
+    animation-timing-function: cubic-bezier(0.15, 0.6, 0.35, 1);
+  }
+  45% {
+    transform: translateX(-3%);
+    animation-timing-function: linear;
+  }
+  60% {
+    transform: translateX(3%);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.4);
+  }
+  100% {
+    transform: translateX(calc(50vw + 100%));
+  }
+}
+
+@keyframes opening-text {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes opening-fade {
+  to {
+    opacity: 0;
   }
 }
 

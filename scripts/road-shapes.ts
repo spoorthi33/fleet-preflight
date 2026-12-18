@@ -1,5 +1,7 @@
-// Pure helpers for scripts/fetch-road-shapes.ts: simplify a driving route and check its roads.
-// No I/O here, so the tests run without the network.
+// Pure helpers for scripts/fetch-road-shapes.ts: parse OSRM's answer, simplify a driving route and
+// check its roads. No I/O here, so the tests run without the network.
+
+import { z } from "zod";
 
 /** [longitude, latitude] in degrees, as GeoJSON orders them. */
 export type Position = readonly [number, number];
@@ -82,10 +84,38 @@ function normalRef(ref: string): string {
   return ref.replaceAll(/[\s-]/g, "").toUpperCase();
 }
 
+const positionSchema = z.tuple([z.number(), z.number()]);
+
+const stepSchema = z.object({ name: z.string(), ref: z.string().optional() });
+
+/** An OSRM route, only the fields the script reads. */
+const routeSchema = z.object({
+  distance: z.number(),
+  geometry: z.object({ coordinates: z.array(positionSchema).min(2) }),
+  legs: z.array(z.object({ summary: z.string(), steps: z.array(stepSchema) })).min(1),
+});
+
+const responseSchema = z.object({ code: z.string(), routes: z.array(routeSchema).optional() });
+
 /** One step of an OSRM route, only the fields we read. */
-export interface RouteStep {
-  readonly name: string;
-  readonly ref?: string;
+export type RouteStep = z.infer<typeof stepSchema>;
+export type OsrmRoute = z.infer<typeof routeSchema>;
+
+export type ParsedRoute =
+  | { readonly ok: true; readonly route: OsrmRoute }
+  | { readonly ok: false; readonly reason: string };
+
+/** The first route in an OSRM /route response, or why there is none: the response is checked at the edge. */
+export function parseOsrmRoute(body: unknown): ParsedRoute {
+  const parsed = responseSchema.safeParse(body);
+  if (!parsed.success) {
+    return { ok: false, reason: `not a route response: ${z.prettifyError(parsed.error)}` };
+  }
+  const first = parsed.data.routes?.[0];
+  if (parsed.data.code !== "Ok" || first === undefined) {
+    return { ok: false, reason: `no route (${parsed.data.code})` };
+  }
+  return { ok: true, route: first };
 }
 
 /**

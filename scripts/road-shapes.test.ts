@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { Position } from "./road-shapes";
-import { distanceToSegment, roundLine, simplify, usesRoad } from "./road-shapes";
+import { distanceToSegment, parseOsrmRoute, roundLine, simplify, usesRoad } from "./road-shapes";
 
 // fast-check picks a random seed and prints { seed, path } on failure; pass them to fc.assert to replay.
 
@@ -103,5 +103,71 @@ describe("usesRoad", () => {
     expect(usesRoad([{ name: "", ref: "I 90" }], "I-9")).toBe(false);
     expect(usesRoad([{ name: "Parkway North", ref: "I 279" }], "I-79")).toBe(false);
     expect(usesRoad([], "I-77")).toBe(false);
+  });
+});
+
+describe("parseOsrmRoute", () => {
+  const route = {
+    distance: 166_000,
+    geometry: {
+      coordinates: [
+        [-81.69, 41.5],
+        [-80.09, 42.13],
+      ],
+    },
+    legs: [{ summary: "I 90", steps: [{ name: "", ref: "I 90" }, { name: "Peach Street" }] }],
+    weight: 9000,
+  };
+
+  it("gives the first route of a good answer, with extra fields left out", () => {
+    const parsed = parseOsrmRoute({ code: "Ok", routes: [route], waypoints: [] });
+    expect(parsed.ok).toBe(true);
+    expect(parsed.ok && parsed.route.legs[0]?.steps).toHaveLength(2);
+    expect(parsed.ok && "weight" in parsed.route).toBe(false);
+  });
+
+  it("says why when OSRM found no route", () => {
+    expect(parseOsrmRoute({ code: "NoRoute", routes: [] })).toEqual({
+      ok: false,
+      reason: "no route (NoRoute)",
+    });
+    expect(parseOsrmRoute({ code: "Ok", routes: [] })).toEqual({
+      ok: false,
+      reason: "no route (Ok)",
+    });
+  });
+
+  it.each([
+    ["no legs", { code: "Ok", routes: [{ ...route, legs: undefined }] }],
+    [
+      "a step without a name",
+      { code: "Ok", routes: [{ ...route, legs: [{ summary: "", steps: [{}] }] }] },
+    ],
+    [
+      "a one-point line",
+      { code: "Ok", routes: [{ ...route, geometry: { coordinates: [[-81, 41]] } }] },
+    ],
+    [
+      "a position that isn't a pair",
+      {
+        code: "Ok",
+        routes: [
+          {
+            ...route,
+            geometry: {
+              coordinates: [
+                [-81, 41],
+                ["x", 42],
+              ],
+            },
+          },
+        ],
+      },
+    ],
+    ["not an object", "Too many requests"],
+  ])("refuses %s as a clear reason, not a TypeError later", (_, body) => {
+    const parsed = parseOsrmRoute(body);
+    expect(parsed.ok).toBe(false);
+    expect(!parsed.ok && parsed.reason).toMatch(/^not a route response: /);
   });
 });

@@ -13,8 +13,8 @@ import { fileURLToPath } from "node:url";
 
 import { demoNight } from "../packages/sim/src/demo-night.ts";
 import { TERMINAL_LOCATIONS } from "../packages/sim/src/places.ts";
-import type { Position, RouteStep } from "./road-shapes.ts";
-import { roundLine, simplify, usesRoad } from "./road-shapes.ts";
+import type { OsrmRoute, Position } from "./road-shapes.ts";
+import { parseOsrmRoute, roundLine, simplify, usesRoad } from "./road-shapes.ts";
 
 const SERVER = "https://router.project-osrm.org/route/v1/driving";
 const USER_AGENT = "fleet-preflight-road-shapes/1.0 (one-off data script, run by hand)";
@@ -31,27 +31,6 @@ const REQUIRED_ROAD: Readonly<Partial<Record<string, string>>> = {
   E: "I-77",
 };
 
-interface OsrmRoute {
-  readonly distance: number;
-  readonly geometry: { readonly coordinates: Position[] };
-  readonly legs: readonly { readonly summary: string; readonly steps: readonly RouteStep[] }[];
-}
-
-interface OsrmResponse {
-  readonly code: string;
-  readonly routes?: readonly OsrmRoute[];
-}
-
-function isOsrmResponse(body: unknown): body is OsrmResponse {
-  return (
-    typeof body === "object" &&
-    body !== null &&
-    "code" in body &&
-    typeof body.code === "string" &&
-    (!("routes" in body) || Array.isArray(body.routes))
-  );
-}
-
 const out = join(dirname(fileURLToPath(import.meta.url)), "../apps/web/src/map/road-shapes.json");
 
 async function route(from: Position, to: Position): Promise<OsrmRoute> {
@@ -60,15 +39,11 @@ async function route(from: Position, to: Position): Promise<OsrmRoute> {
   if (!response.ok) {
     throw new Error(`OSRM answered ${response.status} for ${url}`);
   }
-  const body: unknown = await response.json();
-  if (!isOsrmResponse(body)) {
-    throw new Error(`OSRM sent something that isn't a route response for ${url}`);
+  const parsed = parseOsrmRoute(await response.json());
+  if (!parsed.ok) {
+    throw new Error(`OSRM: ${parsed.reason}, for ${url}`);
   }
-  const first = body.routes?.[0];
-  if (body.code !== "Ok" || first === undefined) {
-    throw new Error(`OSRM found no route (${body.code}) for ${url}`);
-  }
-  return first;
+  return parsed.route;
 }
 
 const lines: string[] = [];

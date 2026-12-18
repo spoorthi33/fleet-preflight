@@ -32,7 +32,10 @@ function LogoSlot({ motion }: { motion: LogoMotion }) {
   );
 }
 
-/** The app bar: one 52px row with the product, the night, the rain switch and the theme. */
+/**
+ * The app bar: one 52px row with the product, the night, the rain switch and the theme. Below 360px
+ * the padding and gap shrink, so the row still fits at 320px.
+ */
 export function TopBar({
   span,
   now,
@@ -42,7 +45,7 @@ export function TopBar({
   logoMotion,
 }: TopBarProps) {
   return (
-    <header className="flex h-13 items-center gap-3 border-b border-border bg-surface px-4">
+    <header className="flex h-13 items-center gap-2 border-b border-border bg-surface px-3 min-[360px]:gap-3 min-[360px]:px-4">
       <div className="flex items-center gap-2">
         <LogoSlot motion={logoMotion} />
         <h1 className="text-[0.9375rem] font-semibold whitespace-nowrap">Fleet Preflight</h1>

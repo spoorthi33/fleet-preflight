@@ -16,7 +16,8 @@
     "test": "vitest run",
     "knip": "knip",
     "build": "pnpm -r --if-present build",
-    "e2e": "pnpm --filter @fleet-preflight/web e2e"
+    "e2e": "pnpm --filter @fleet-preflight/web e2e",
+    "tour": "pnpm --filter @fleet-preflight/web tour"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

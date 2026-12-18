@@ -2,6 +2,36 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-18: P0-12 tour GIF
+
+- `pnpm tour` (`apps/web/tour/tour.ts`) builds the app, serves it with `vite preview` on port 4174,
+  and drives it with Playwright's library API in a fresh context at 1280×800, recording video. The
+  fake cursor, captions, arrows and end card come from an init script (`tour/overlay.ts`), placed
+  from the real elements' bounding boxes. The app's code is unchanged. The real mouse moves with
+  the fake cursor, so hover states are real. Speed Insights is answered with nothing; map tiles load
+  for real.
+- An init script closes the intro note and stores the light theme in `localStorage`.
+  `sessionStorage` stays empty, so the opening plays.
+- Every number in a caption is read back from the page first (trucks and trips from the timeline,
+  Blocked from the status chips), so a changed demo night stops the script instead of producing a
+  wrong GIF.
+- The storyboard had the Assign before rain off. Assigning T-014 to M-112 fixes the one trip that
+  rain off leaves blocked (its pass runs out), so "Rain off: only 1 trip blocked" would have been
+  false. Rain off and on now comes first.
+- After the Network click, the script waits until no request has been in flight for 500 ms (10 s
+  cap), so the tiles are drawn before the caption.
+- Result: 30.9 s, 12 fps, 960×600, 7.0 MB. The first encode was 12.6 MB at 12 fps, and only 8 fps at
+  800 px fit. Two things cut it without lowering fps or width:
+  - `mpdecimate` drops frames that barely change. The GIF holds the last frame instead, so a held
+    caption costs almost nothing. With `max` set to half the fps, a frame is still kept every half
+    second, or the end card shrank to one frame and the GIF lasted 27 s.
+  - A light denoise (`hqdn3d=2:2:3:3`). Playwright's VP8 video has compression noise, so frames that
+    look the same differ, and the GIF stores them again. Text stays sharp.
+- Surprise: the opening costs the most. Its rain streaks move across the whole screen, so its 3 s
+  were 4.7 MB of the first 9 MB encode.
+- `tsconfig.tour.json` type-checks the tour: Node types, DOM types for the code that runs in the
+  page, and the flags for running `.ts` directly under Node.
+
 ## 2026-12-18: P0-10 real map and real towns
 
 - Renamed the terminals to real towns: Larkfield → Cleveland, Stonebridge → Erie, Pinecrest →

@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.e2e.json",
-    "e2e": "playwright test"
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.e2e.json && tsc --noEmit -p tsconfig.tour.json",
+    "e2e": "playwright test",
+    "tour": "node tour/tour.ts"
   },
   "dependencies": {
     "@fleet-preflight/domain": "workspace:*",

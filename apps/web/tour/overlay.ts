@@ -1,7 +1,7 @@
 // The tour's overlays, drawn in the page by an init script: a fake cursor with a click ripple,
-// caption pills, curved arrows and an end card. Nothing here is part of the app. `installOverlay` is
-// serialized into the page, so it must not use anything from outside its own body: its helpers stay
-// inside it.
+// caption pills, curved arrows and an end card. Nothing here is part of the app. `installOverlay`
+// is serialized into the page, so it must not use anything from outside its own body: its helpers
+// stay inside it.
 /* oxlint-disable unicorn/consistent-function-scoping */
 
 /** A box in CSS pixels, from Playwright's `boundingBox()`. */

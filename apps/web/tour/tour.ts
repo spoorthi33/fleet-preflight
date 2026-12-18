@@ -30,14 +30,15 @@ import {
 } from "./browser.ts";
 import type { Box } from "./overlay.ts";
 import { installOverlay } from "./overlay.ts";
-import { makeStills } from "./stills.ts";
+import { takeStills, writeStills } from "./stills.ts";
 
 const SIZE = { width: 1280, height: 800 };
 /** 8 MB. Sizes here are in decimal MB (1,000,000 bytes). */
 const MAX_BYTES = 8_000_000;
 /**
  * Tried in order until the GIF fits under MAX_BYTES. The opening's full-screen rain streaks change
- * every pixel in every frame, so it costs the most; in 2026-12 the first setting fit, at about 7.4 MB.
+ * every pixel in every frame, so it costs the most. In 2026-12 the first setting fit, at about
+ * 7.5 MB.
  */
 const GIF_SETTINGS = [
   { fps: 12, width: 960 },
@@ -89,9 +90,10 @@ const isMapService = (request: Request) => new URL(request.url()).origin === MAP
 const isTile = (url: URL) => /\/\d+\/\d+\/\d+\.pbf$/.test(url.pathname);
 
 /**
- * Tracks the map service's requests (style, sprites, glyphs and tiles). The returned wait resolves once at least one tile was asked for and none of these requests
- * has been in flight for `quietMs`, or after `capMs`. Context-level events include the tiles MapLibre
- * asks for (checked by a probe while fixing the P0-12 review).
+ * Tracks the map service's requests (style, sprites, glyphs and tiles). The returned wait resolves
+ * once at least one tile was asked for and none of these requests has been in flight for `quietMs`,
+ * or after `capMs`. Context-level events include the tiles MapLibre asks for (checked by a probe
+ * while fixing the P0-12 review).
  */
 function mapQuiet(context: BrowserContext, quietMs: number, capMs: number): () => Promise<void> {
   const inFlight = new Set<Request>();
@@ -362,8 +364,11 @@ function ffmpeg(args: readonly string[]): void {
   });
 }
 
-/** Makes the GIF from the trimmed MP4. */
-function makeGif(mp4: string, tmp: string): { fps: number; width: number; bytes: number } {
+/** Makes the GIF from the trimmed MP4, in `tmp`; the caller copies it into place. */
+function makeGif(
+  mp4: string,
+  tmp: string,
+): { gif: string; fps: number; width: number; bytes: number } {
   for (const { fps, width } of GIF_SETTINGS) {
     const gif = join(tmp, `tour-${fps}-${width}.gif`);
     ffmpeg([
@@ -386,8 +391,7 @@ function makeGif(mp4: string, tmp: string): { fps: number; width: number; bytes:
     const bytes = statSync(gif).size;
     console.log(`GIF at ${fps} fps, ${width} px: ${megabytes(bytes)}`);
     if (bytes <= MAX_BYTES) {
-      copyFileSync(gif, gifPath);
-      return { fps, width, bytes };
+      return { gif, fps, width, bytes };
     }
   }
   throw new Error(
@@ -408,10 +412,11 @@ async function main(): Promise<void> {
 
   const theme = themeArgument(process.argv.slice(2), "dark");
   const stopServer = await serveBuild();
-  const browser = await chromium.launch();
+  let browser: Browser | undefined;
   try {
-    await makeStills(browser);
-
+    browser = await chromium.launch();
+    // Nothing in docs/images or public/ is replaced until the tour, the GIF and every still have
+    // passed their checks, so a failed run leaves all the images as they were, and in step.
     rmSync(output, { recursive: true, force: true });
     const tmp = join(output, "work");
     mkdirSync(tmp, { recursive: true });
@@ -422,8 +427,8 @@ async function main(): Promise<void> {
     );
     if (tourSeconds > TARGET_SECONDS) {
       throw new Error(
-        `The tour ran ${tourSeconds.toFixed(1)} s, over ${TARGET_SECONDS} s. docs/images/tour.gif is ` +
-          "unchanged. Shorten READ_MS (never under 2000) and run it again.",
+        `The tour ran ${tourSeconds.toFixed(1)} s, over ${TARGET_SECONDS} s. No image was changed. ` +
+          "Shorten READ_MS (never under 2000) and run it again.",
       );
     }
 
@@ -445,13 +450,17 @@ async function main(): Promise<void> {
       "+faststart",
       mp4,
     ]);
-    const { fps, width, bytes } = makeGif(mp4, tmp);
+    const { gif, fps, width, bytes } = makeGif(mp4, tmp);
+    const shots = await takeStills(browser);
+
+    writeStills(shots);
+    copyFileSync(gif, gifPath);
     console.log(
       `Wrote docs/images/tour.gif (${fps} fps, ${width} px, ${megabytes(bytes)})` +
         ` and apps/web/tour-output/tour.mp4`,
     );
   } finally {
-    await browser.close();
+    await browser?.close();
     stopServer();
   }
 }

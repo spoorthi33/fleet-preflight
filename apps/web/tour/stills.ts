@@ -4,16 +4,16 @@
 //
 //   pnpm stills
 //
-// `pnpm tour` runs this too, so it rebuilds every image.
+// `pnpm tour` takes these too, so it rebuilds every image. A failed run writes none of them.
 
-import { statSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 
 import type { Theme } from "../src/theme.ts";
-import { boardContext, root, serveBuild, web, ORIGIN } from "./browser.ts";
+import { boardContext, noArguments, root, serveBuild, web, ORIGIN } from "./browser.ts";
 
 /** Each image stays under this, so the README and the link preview load quickly. */
 const MAX_BYTES = 300_000;
@@ -51,7 +51,7 @@ const STILLS: readonly Still[] = [
   },
 ];
 
-/** The board is up, in the right theme, with rain on, 4 blocked and the first blocked mission open. */
+/** The board is up in the right theme: rain on, 4 blocked, the first blocked mission open. */
 async function boardReady(page: Page, theme: Theme, phone: boolean): Promise<void> {
   await page.getByRole("heading", { level: 1, name: "Fleet Preflight" }).waitFor();
   const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
@@ -79,7 +79,18 @@ async function boardReady(page: Page, theme: Theme, phone: boolean): Promise<voi
   await page.evaluate(() => document.fonts.ready);
 }
 
-export async function makeStills(browser: Browser): Promise<void> {
+/** A still taken and checked, not yet written. */
+export interface Shot {
+  readonly path: string;
+  readonly png: Buffer;
+}
+
+/**
+ * Takes every still and checks it (page errors, size), writing nothing: `writeStills` does that, so
+ * a failed run leaves every image as it was.
+ */
+export async function takeStills(browser: Browser): Promise<readonly Shot[]> {
+  const shots: Shot[] = [];
   for (const still of STILLS) {
     // oxlint-disable-next-line no-await-in-loop -- one context at a time keeps the shots steady
     const context = await boardContext(browser, {
@@ -99,29 +110,38 @@ export async function makeStills(browser: Browser): Promise<void> {
       // oxlint-disable-next-line no-await-in-loop
       await boardReady(page, still.theme, still.phone);
       // oxlint-disable-next-line no-await-in-loop
-      await page.screenshot({ path: still.path });
+      const png = await page.screenshot();
+      const name = still.path.slice(root.length + 1);
       if (errors.length > 0) {
-        throw new Error(`Page errors:\n${errors.join("\n")}`);
+        throw new Error(`Page errors in ${name}:\n${errors.join("\n")}`);
       }
+      if (png.length > MAX_BYTES) {
+        throw new Error(`${name} would be ${png.length} bytes, over ${MAX_BYTES}`);
+      }
+      shots.push({ path: still.path, png });
     } finally {
       // oxlint-disable-next-line no-await-in-loop
       await context.close();
     }
-    const bytes = statSync(still.path).size;
-    const name = still.path.slice(root.length + 1);
-    console.log(`Wrote ${name} (${(bytes / 1000).toFixed(0)} KB)`);
-    if (bytes > MAX_BYTES) {
-      throw new Error(`${name} is ${bytes} bytes, over ${MAX_BYTES}`);
-    }
+  }
+  return shots;
+}
+
+/** Writes stills that all passed their checks. */
+export function writeStills(shots: readonly Shot[]): void {
+  for (const { path, png } of shots) {
+    writeFileSync(path, png);
+    console.log(`Wrote ${path.slice(root.length + 1)} (${(png.length / 1000).toFixed(0)} KB)`);
   }
 }
 
 if (import.meta.main) {
+  noArguments(process.argv.slice(2), "pnpm stills");
   const stop = await serveBuild();
   try {
     const browser = await chromium.launch();
     try {
-      await makeStills(browser);
+      writeStills(await takeStills(browser));
     } finally {
       await browser.close();
     }

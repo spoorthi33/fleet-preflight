@@ -4,8 +4,8 @@ Newest first. What happened, what surprised me, what I'd do differently.
 
 ## 2026-12-18: P0-13 dark visuals
 
-- The tour GIF is now dark: `pnpm tour` takes `--theme light|dark`, default dark. Dark: 31.0 s,
-  12 fps, 960×600, 7.52 MB, every caption number checked as before.
+- The tour GIF is now dark: `pnpm tour` takes `--theme light|dark` (or `--theme=…`), default dark.
+  Dark: 31.7 s, 12 fps, 960×600, 7.13 MB, every caption number checked as before.
 - The overlays follow the page's theme, read from the `dark` class on `<html>` when each is drawn:
   - on dark, a light caption pill with dark text;
   - a near-black halo around the theme's brighter accent;
@@ -14,7 +14,7 @@ Newest first. What happened, what surprised me, what I'd do differently.
   The cursor keeps its dark fill and white edge, which reads on both.
 
 - `pnpm stills` (`apps/web/tour/stills.ts`) writes the README screenshots, light and dark at
-  1440×900 and 390×844, and the 1200×630 link preview, in dark. `pnpm tour` runs it first, so one
+  1440×900 and 390×844, and the 1200×630 link preview, in dark. `pnpm tour` takes them too, so one
   command rebuilds every image. The board is shown as it opens: rain on, the intro note closed, the
   opening skipped. Motion is reduced, so the logo truck is parked. Before each shot it checks the
   theme, the rain switch, 4 blocked and the open mission, and it fails over 300 KB. Sizes are
@@ -28,6 +28,17 @@ Newest first. What happened, what surprised me, what I'd do differently.
   before this, the tour aborted only the Vercel hosts. The storage keys and the map service's
   address come from the app's modules (`intro.ts`, `opening.ts`, `theme.ts`, `map/style.ts`), which
   Node imports directly because they have only type imports.
+- Review fixes:
+  - All or nothing: the tour is recorded and checked, and the GIF made in a temp folder. Then the
+    stills are taken into memory and checked. Only then are the GIF and all five PNGs written, so a
+    failed or interrupted run changes no image. Checked by interrupting a run mid-tour: every
+    image's timestamp was unchanged.
+  - Chromium starts inside the block that stops the server, so a failed launch no longer leaves
+    `vite preview` holding the port. Checked with an empty browsers folder.
+  - The ready check needs a success (2xx) answer; any answer only means the port is busy.
+  - Arguments: `--theme=…` works, and anything unknown stops the command, so a typo can't make the
+    wrong images. `pnpm stills` takes no options.
+- Two runs in a row gave byte-identical stills.
 
 ## 2026-12-18: P0-12 tour GIF
 

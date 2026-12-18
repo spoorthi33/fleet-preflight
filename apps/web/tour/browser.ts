@@ -36,7 +36,16 @@ async function answers(url: string): Promise<boolean> {
   }
 }
 
-/** Waits for the server to answer; fails at once if it exits first (a busy port, for one). */
+/** Whether `url` answers with a success: the app is up, not just the server. */
+async function serves(url: string): Promise<boolean> {
+  try {
+    return (await fetch(url)).ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Waits for the server to serve the app; fails at once if it exits first (on a busy port, say). */
 async function waitForServer(
   url: string,
   timeoutMs: number,
@@ -49,7 +58,7 @@ async function waitForServer(
       throw new Error(`vite preview exited (${exit}) before it answered at ${url}`);
     }
     // oxlint-disable-next-line no-await-in-loop -- polling one server, one try at a time
-    if (await answers(url)) {
+    if (await serves(url)) {
       return;
     }
     // oxlint-disable-next-line no-await-in-loop
@@ -165,16 +174,43 @@ export async function boardContext(
   return context;
 }
 
-/** `--theme light` or `--theme dark` from the command line, or the default. */
+/** Stops with a message, for a command-line mistake. */
+function usage(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+/**
+ * The theme from `--theme light`, `--theme dark` or `--theme=…`, or the default. Any other argument
+ * stops the command, so a typo can't quietly make the wrong images.
+ */
 export function themeArgument(args: readonly string[], fallback: Theme): Theme {
-  const index = args.indexOf("--theme");
-  if (index === -1) {
-    return fallback;
+  let theme: Theme | undefined;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index] ?? "";
+    let value: string | undefined;
+    if (arg === "--theme") {
+      index += 1;
+      value = args[index];
+    } else if (arg.startsWith("--theme=")) {
+      value = arg.slice("--theme=".length);
+    } else {
+      usage(`Unknown argument ${arg}. The only option is --theme light|dark.`);
+    }
+    if (value !== "light" && value !== "dark") {
+      usage(`--theme takes light or dark, not ${value === undefined ? "nothing" : value}.`);
+    }
+    if (theme !== undefined && theme !== value) {
+      usage("--theme is given twice.");
+    }
+    theme = value;
   }
-  const value = args[index + 1];
-  if (value !== "light" && value !== "dark") {
-    console.error(`--theme takes light or dark, not ${value ?? "nothing"}.`);
-    process.exit(1);
+  return theme ?? fallback;
+}
+
+/** Stops if a command that takes no options gets any. */
+export function noArguments(args: readonly string[], command: string): void {
+  if (args.length > 0) {
+    usage(`${command} takes no options (got ${args.join(" ")}).`);
   }
-  return value;
 }

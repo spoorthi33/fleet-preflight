@@ -1,4 +1,4 @@
-import type { Suggestion } from "@fleet-preflight/domain";
+import type { MissionStarted, Suggestion } from "@fleet-preflight/domain";
 import { useId } from "react";
 
 import type { MissionView } from "../board/board-state";
@@ -7,6 +7,7 @@ import {
   describeQualification,
   describeReason,
   describeReassignment,
+  describeStarted,
 } from "../board/describe";
 import { formatWindow } from "../board/format";
 import { StatusShape } from "./status";
@@ -57,6 +58,11 @@ export function WhyReasons({ view }: { readonly view: MissionView }) {
       )}
     </section>
   );
+}
+
+/** In place of the trucks, for a mission that has started: "Finished at 20:00, so it can't be moved." */
+export function WhyStarted({ started }: { readonly started: MissionStarted }) {
+  return <p className="text-muted">{describeStarted(started)}</p>;
 }
 
 interface WhyTrucksProps {

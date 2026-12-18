@@ -2,7 +2,8 @@ import type { Mission, Night, Terminal, Truck } from "./night";
 import { missionOf } from "./night";
 import { passMargin } from "./pass";
 import { nextMissionBlocking, placeOnTruck } from "./placement";
-import type { BlockingReason, RiskReason } from "./reason";
+import type { BlockingReason, MissionStarted, RiskReason } from "./reason";
+import { missionStarted } from "./started";
 import { checkPlacement } from "./verdict";
 
 /** The facts that make a truck qualify for a mission. */
@@ -26,7 +27,8 @@ export interface Suggestion {
 
 export type Suggestions =
   | { readonly ok: true; readonly suggestions: readonly Suggestion[] }
-  | { readonly ok: false; readonly reason: "mission-unknown" };
+  | { readonly ok: false; readonly reason: "mission-unknown" }
+  | { readonly ok: false; readonly reason: "mission-started"; readonly started: MissionStarted };
 
 const MOST_SUGGESTIONS = 3;
 
@@ -80,11 +82,15 @@ function byRank(a: Suggestion, b: Suggestion): number {
   );
 }
 
-/** Up to 3 other trucks that could take the mission, best first. */
+/** Up to 3 other trucks that could take the mission, best first. None once it has started. */
 export function suggestTrucks(night: Night, missionId: string): Suggestions {
   const mission = missionOf(night, missionId);
   if (mission === undefined) {
     return { ok: false, reason: "mission-unknown" };
+  }
+  const started = missionStarted(night, mission);
+  if (started !== undefined) {
+    return { ok: false, reason: "mission-started", started };
   }
   const suggestions = night.trucks
     .filter((truck) => truck.id !== mission.truckId)

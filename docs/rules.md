@@ -101,7 +101,14 @@ it does not.
 
 ## Suggestions
 
-For one mission, every other truck is tried in turn:
+**A mission that has started can't be moved.** If its start is at or before `now` (exactly at `now`
+counts), it is running or has finished. Suggestions then return no trucks and the reason
+`mission-started`, with the mission's start and end and `now`, and assign refuses it the same way. Its
+status doesn't change. Example: on the demo night, seen at 20:40, M-101 ran 18:00 → 20:00 and M-115
+runs 19:00 → 22:00. The board says "Finished at 20:00, so it can't be moved." for M-101 and "Underway
+since 19:00, so it can't be moved." for M-115, and shows no trucks for either.
+
+For a mission that hasn't started, every other truck is tried in turn:
 
 1. **Where is it and when is it free?** Take the truck's last mission that starts at or before the
    moved start (step 3), even if it is still running then. If several start together, take the one
@@ -114,8 +121,7 @@ For one mission, every other truck is tried in turn:
 2. **Reposition.** If that terminal is not the mission's `from`, add 45 minutes (REPOSITION).
 3. **Earliest start** is the later of the mission's start and the free time (plus any reposition). The
    **delay** is earliest start minus the mission's start, and the whole mission window moves by it.
-   Because free time is never before `now`, a suggestion never starts in the past. If the mission's start
-   has already passed, the delay is greater than 0.
+   Because free time is never before `now`, a suggestion never starts in the past.
 4. **Check.** The truck is skipped if the moved window breaks R1, R2 or R3 on that truck. R3 also covers
    its next mission; the truck's other missions are never moved. The truck is also skipped if it could
    not reach its next mission (`next-mission-unreachable`): the first to start at or after the moved
@@ -149,21 +155,21 @@ repositions, whether it is rain-cleared, its pass time and pass margin.
 - T5: not rain-cleared. The rain on corridor A overlaps, so R1 skips it.
 - Ranked: T2 (delay 0, margin 6 h 45), T4 (delay 0, margin 45 min), T3 (delay 45 min).
 
-If `now` were 22:00 instead, T2 would be free from 22:00, so its delay would be 30 minutes (22:00 →
-01:45), not 0.
+If `now` were 22:00 instead, M1 would have started at 21:30, so it would get no trucks
+(`mission-started`).
 
-**Repeating step 1.** With `now` at 23:00, truck T9 (rain-cleared, starts at Cleveland) ran Cleveland →
-Youngstown 21:40 → 22:20. Looking only up to M1's planned 21:30 start, T9 seems to be at Cleveland, free from
-23:00. But that moves the start to 23:00, and T9's 21:40 mission starts before then, so T9 is really at
-Youngstown. It is free at 23:00 (22:20 + 30 is earlier than `now`), and with the 45 min reposition it can start
-at 23:45: delay 2 h 15 min.
+**Repeating step 1.** With `now` at 21:00, truck T9 (rain-cleared, starts at Youngstown) runs Youngstown →
+Cleveland 21:40 → 22:20. Looking only up to M1's planned 21:30 start, T9 seems to be at Youngstown, free from
+21:00, so with the 45 min reposition it could start at 21:45. But T9's 21:40 mission starts before then, so T9
+will really be at Cleveland, free at 22:20 + 30 = 22:50, with no reposition: delay 1 h 20 min.
 
 ## Assign
 
 `assign(night, missionId, truckId)` returns a new night. The input is never changed. The mission moves to
 the truck, shifted by the same delay a suggestion would show. It works for any truck that qualifies, even
-one outside the top 3. It refuses, as a value, when the mission or truck is unknown, the truck is the
-mission's current truck, or the move would break R1, R2 or R3 or leave the truck unable to reach its next
+one outside the top 3. It refuses, as a value, when the mission is unknown, the mission has started
+(`mission-started`, checked before the truck), the truck is unknown or is the mission's current truck, or
+the move would break R1, R2 or R3 or leave the truck unable to reach its next
 mission (`not-qualified`, with the reasons).
 
 The first move records the mission's original truck, start and end. Later moves keep that record
@@ -181,11 +187,13 @@ free and M1 went T1 → T3 → T1 without changing time, the record would be rem
 These are not intended and are tracked as issues.
 
 - **Suggestions can depend on the clock.** A truck whose next mission starts just after the planned
-  start is skipped while `now` is before that mission, but offered once `now` has passed it. Example:
-  M1 is planned 21:30 → 01:15 and blocked on T1. T7 (rain-cleared, at Cleveland) has Q, Erie →
-  Cleveland, 21:35 → 22:00. With `now` at 18:00, M1 at 21:30 overlaps Q, so R3 skips T7. With `now` at
-  21:36, placement follows Q and T7 is offered at 22:30 → 02:45 (delay 60 min). The intended rule is
-  that each truck is offered at its first slot that fits, whenever you look: here 22:30 in both cases.
+  start can be skipped early in the night but offered later, once `now` plus its reposition passes
+  that mission's start. Example: M1 is planned 21:30 → 01:15 and blocked on T1. T7 (rain-cleared,
+  starts at Youngstown) has Q, Youngstown → Cleveland, 21:35 → 22:00. With `now` at 18:00, T7 can
+  reach Cleveland by 18:45, so M1 stays at 21:30, overlaps Q, and R3 skips T7. With `now` at 21:00, the
+  reposition puts the start at 21:45, after Q starts, so placement follows Q and T7 is offered at
+  22:30 → 02:15 (delay 60 min). The intended rule is that each truck is offered at its first slot that
+  fits, whenever you look: here 22:30 in both cases.
   [Issue #12](https://github.com/spoorthi33/fleet-preflight/issues/12).
 - **Night data is not validated yet.** Two lane entries for the same terminals in opposite directions
   with different corridors are resolved by taking the first one, so weather can be checked on the wrong

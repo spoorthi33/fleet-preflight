@@ -5,6 +5,7 @@
 import type {
   BlockingReason,
   Mission,
+  MissionStarted,
   Night,
   Reassignment,
   RiskReason,
@@ -97,6 +98,8 @@ export function describeRefusal({ assignment, refusal }: RefusedReassign): strin
       return `Truck ${truckId} isn't in tonight's data.`;
     case "same-truck":
       return `${missionId} is already on ${truckId}.`;
+    case "mission-started":
+      return `${missionId} can't be moved: ${startedClause(refusal.started)}.`;
     case "not-qualified":
       return [
         `${truckId} can't take ${missionId} now.`,
@@ -105,6 +108,19 @@ export function describeRefusal({ assignment, refusal }: RefusedReassign): strin
     default:
       return assertNever(refusal);
   }
+}
+
+/** "underway since 19:00" or "finished at 20:00". A mission that ends exactly at `now` has finished. */
+function startedClause({ start, end, now }: MissionStarted): string {
+  return Temporal.Instant.compare(end, now) <= 0
+    ? `finished at ${formatTime(end)}`
+    : `underway since ${formatTime(start)}`;
+}
+
+/** Why a mission that has started gets no trucks: "Underway since 19:00, so it can't be moved." */
+export function describeStarted(started: MissionStarted): string {
+  const clause = startedClause(started);
+  return `${clause.charAt(0).toUpperCase()}${clause.slice(1)}, so it can't be moved.`;
 }
 
 /** "on time", or how late the suggested truck would start it: "1 h late". */

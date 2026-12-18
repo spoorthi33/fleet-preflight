@@ -11,7 +11,7 @@ export type {
   Terminal,
   Truck,
 } from "./night";
-export type { BlockingReason, RiskReason } from "./reason";
+export type { BlockingReason, MissionStarted, RiskReason } from "./reason";
 export { suggestTrucks, type Qualification, type Suggestion, type Suggestions } from "./suggestion";
 export { overlaps, type TimeWindow } from "./time-window";
 export {

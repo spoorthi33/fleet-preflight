@@ -54,7 +54,8 @@ truck or time tonight), then ready.
 
 ### Takeover suggestions
 
-For a trip, every other truck is tried:
+A trip that has already started (or finished) can't be moved, so it gets none. For any other trip,
+every other truck is tried:
 
 1. Find where the truck will be and when it's free: the end of its last trip before this one, plus 30
    minutes turnaround, or its start terminal and the current time.

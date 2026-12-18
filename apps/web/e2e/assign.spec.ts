@@ -45,3 +45,31 @@ test("phone: assigning from the card moves it to Reassigned and keeps focus", as
   await expect(card).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText(`Reassigned from ${originalTruckId}`)).toBeVisible();
 });
+
+// M-101 ran 18:00-20:00; the board is seen at 20:40.
+const finished = "M-101";
+
+test("desktop: a finished mission says so and has no Assign button", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "The Why panel is desktop only");
+  await page.goto("/");
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await page.locator(`main table [data-mission="${finished}"]`).click();
+
+  const panel = page.getByRole("complementary", { name: finished });
+  await expect(panel.getByText("Finished at 20:00, so it can't be moved.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^Assign / })).toHaveCount(0);
+});
+
+test("phone: a finished mission's card says so and has no Assign button", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "The cards are phone only");
+  await page.goto("/");
+  await page.getByRole("button", { name: /ready missions? · Show$/ }).tap();
+  const card = page.locator(`[data-mission="${finished}"]`);
+  await card.tap();
+  await expect(card).toHaveAttribute("aria-expanded", "true");
+
+  await expect(page.getByText("Finished at 20:00, so it can't be moved.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Assign / })).toHaveCount(0);
+});

@@ -6,7 +6,14 @@ import type { Board, MissionGroup, MissionView, PhoneList } from "../board/board
 import { missionGroups, toggleCard, toggleReady } from "../board/board-state";
 import { describeReason, statusLabel } from "../board/describe";
 import { STATUS_CLASSES, StatusShape } from "./status";
-import { MissionWhere, needsTruck, WhyReassigned, WhyReasons, WhyTrucks } from "./WhyParts";
+import {
+  MissionWhere,
+  needsTruck,
+  WhyReassigned,
+  WhyReasons,
+  WhyStarted,
+  WhyTrucks,
+} from "./WhyParts";
 
 interface MissionCardsProps {
   readonly board: Board;
@@ -183,12 +190,16 @@ function MissionCard({ view, selected, buttonRef, onToggle, onAssign }: MissionC
         >
           <WhyReassigned view={view} />
           <WhyReasons view={view} />
-          {needsTruck(view) && (
-            <WhyTrucks
-              missionId={mission.id}
-              suggestions={selected.suggestions}
-              onAssign={onAssign}
-            />
+          {selected.started !== undefined ? (
+            <WhyStarted started={selected.started} />
+          ) : (
+            needsTruck(view) && (
+              <WhyTrucks
+                missionId={mission.id}
+                suggestions={selected.suggestions}
+                onAssign={onAssign}
+              />
+            )
           )}
         </div>
       )}

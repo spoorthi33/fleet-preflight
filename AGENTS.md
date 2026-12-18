@@ -51,8 +51,10 @@ Created in task P0-1. Keep this list true as scripts change.
 - Blocked terms: a private list of terms that must never be committed (such as real company names)
   lives outside the repo, as the `BLOCKED_TERMS` CI secret and `~/.config/fleet-preflight/blocked-terms.txt`
   locally. Only the owner edits either; agents never read or print them.
-  - CI (Guard) and the pre-push hook check the tree, the commits, and the PR title and description, and
-    print only locations. If the secret is missing, every PR fails until the owner recreates it.
+  - CI (Guard) checks the tree, the commits, and the PR title and description; the pre-push hook checks
+    the tree and commits of the branch you're on. Both print only locations.
+  - If the secret is missing, every PR fails until the owner recreates it. Never turn off the ruleset to
+    get around it.
   - Matching is case-insensitive substrings, one line at a time, so prefer single words.
 
 ## Conventions
@@ -100,6 +102,6 @@ Created in task P0-1. Keep this list true as scripts change.
 - Claude Code can't read or write .env files (deny rule); the owner creates them. The rule matches
   every name starting with `.env`, and an allow rule can't override a deny, so a template, if we ever
   need one, is named `env.example` (no leading dot).
-- Link previews (LinkedIn and others) cache the image by its URL. Whenever `public/og-image.png`
+- Link previews (LinkedIn and others) cache the image by its URL. Whenever `apps/web/public/og-image.png`
   changes, bump `?v=` on og:image and twitter:image in `apps/web/index.html` and in
   `apps/web/src/page-meta.test.ts`.

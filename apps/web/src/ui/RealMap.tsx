@@ -135,10 +135,33 @@ function addOverlay(map: MapLibreMap, night: Night): void {
   });
 }
 
+/** Maps already removed. An update still in flight when its map goes may fail, and that's fine. */
+const removedMaps = new WeakSet<MapLibreMap>();
+
+function removeMap(map: MapLibreMap): void {
+  removedMaps.add(map);
+  map.remove();
+}
+
+/**
+ * Replace a GeoJSON source's data, if the style has the source. A failure while the map is still up
+ * is a warning, not an error: the next update draws it again.
+ */
+function setSourceData(map: MapLibreMap, id: string, data: GeoJSONData): void {
+  map
+    .getSource<GeoJSONSource>(id)
+    ?.setData(data)
+    .catch((error: unknown) => {
+      if (!removedMaps.has(map)) {
+        console.warn(`Couldn't update the map's ${id} layer`, error);
+      }
+    });
+}
+
 /** Update our sources for a changed night (the rain switch), if the style has them. */
 function updateOverlay(map: MapLibreMap, night: Night): void {
-  void map.getSource<GeoJSONSource>(ROUTES)?.setData(routesData(night));
-  void map.getSource<GeoJSONSource>(RADAR)?.setData(radarData(radarOf(night)));
+  setSourceData(map, ROUTES, routesData(night));
+  setSourceData(map, RADAR, radarData(radarOf(night)));
 }
 
 /** Terminal dots with names, and a badge halfway along each route: letter and tonight's count. */
@@ -243,12 +266,19 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
     }
     // The style's 8 s starts now, not when the chunk began downloading.
     report({ type: "created" });
-    created.touchZoomRotate.disableRotation();
-    // Visual only: not a tab stop, and named by its summary instead of "Map".
-    const canvas = created.getCanvas();
-    canvas.setAttribute("tabindex", "-1");
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", mapSummary(nightNow()));
+    try {
+      created.touchZoomRotate.disableRotation();
+      // Visual only: not a tab stop, and named by its summary instead of "Map".
+      const canvas = created.getCanvas();
+      canvas.setAttribute("tabindex", "-1");
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", mapSummary(nightNow()));
+    } catch {
+      // Free the WebGL context now: the fallback replaces this view, and no cleanup would run.
+      removeMap(created);
+      report({ type: "create-threw" });
+      return undefined;
+    }
 
     created.on("style.load", () => {
       styleLoading.current = false;
@@ -268,7 +298,7 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
     });
     map.current = created;
     return () => {
-      created.remove();
+      removeMap(created);
       map.current = null;
     };
   }, []);
@@ -301,7 +331,7 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
   }, [night]);
 
   // The radar's slow drift: off under reduced motion, paused while the tab is hidden, stopped on
-  // unmount or when the rain goes.
+  // unmount or when the rain goes. Each stop puts the radar back where it started.
   useEffect(() => {
     if (night.rain.length === 0 || reducedMotion) {
       return undefined;
@@ -311,10 +341,17 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
     let timer: ReturnType<typeof setInterval> | undefined;
     const tick = () => {
       elapsed += DRIFT_TICK_MS;
-      if (!styleLoading.current) {
-        void map.current
-          ?.getSource<GeoJSONSource>(RADAR)
-          ?.setData(radarData(driftRadar(points, elapsed)));
+      const current = map.current;
+      if (current !== null && !styleLoading.current) {
+        setSourceData(current, RADAR, radarData(driftRadar(points, elapsed)));
+      }
+    };
+    // Back to where the forecast puts it, so a pause or reduced motion never leaves it swayed.
+    const reset = () => {
+      elapsed = 0;
+      const current = map.current;
+      if (current !== null && !styleLoading.current) {
+        setSourceData(current, RADAR, radarData(points));
       }
     };
     const start = () => {
@@ -325,6 +362,7 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
     const stop = () => {
       clearInterval(timer);
       timer = undefined;
+      reset();
     };
     const onVisibility = () => (document.hidden ? stop() : start());
     document.addEventListener("visibilitychange", onVisibility);

@@ -7,19 +7,31 @@ import { TERMINAL_LOCATIONS } from "@fleet-preflight/sim";
 
 import shapes from "./road-shapes.json";
 
-/** The key a lane's shape is stored under: its terminals in the night's order. */
+/** The key a lane's shape is looked up by: its terminals in the night's order. */
 function laneKey(lane: Pick<LaneCorridor, "from" | "to">): string {
   return `${lane.from}|${lane.to}`;
 }
 
-const byKey: ReadonlyMap<string, readonly LngLat[]> = new Map(
-  Object.entries(shapes as Record<string, readonly (readonly number[])[]>).map(([key, line]) => [
-    key,
-    line.map(([lng = 0, lat = 0]) => ({ lng, lat })),
-  ]),
+/**
+ * Each fetched road under its stored key and, reversed, under the opposite one: lanes run both
+ * ways, so a night may list a lane in either order. A road fetched both ways keeps its own.
+ */
+const fetched = Object.entries(shapes as Record<string, readonly (readonly number[])[]>).map(
+  ([key, line]) => [key, line.map(([lng = 0, lat = 0]) => ({ lng, lat }))] as const,
 );
+const byKey: ReadonlyMap<string, readonly LngLat[]> = new Map([
+  // Reversed copies first, so a road fetched in its own direction always wins.
+  ...fetched.map(([key, road]) => {
+    const [from, to] = key.split("|");
+    return [`${to}|${from}`, road.toReversed()] as const;
+  }),
+  ...fetched,
+]);
 
-/** The lane's road from its `from` to its `to` terminal, or undefined if none was fetched. */
+/**
+ * The lane's road from its `from` to its `to` terminal, whichever way it was fetched, or undefined
+ * if none was.
+ */
 export function roadShape(lane: Pick<LaneCorridor, "from" | "to">): readonly LngLat[] | undefined {
   return byKey.get(laneKey(lane));
 }

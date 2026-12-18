@@ -73,6 +73,38 @@ test("a theme switch swaps the base style and keeps the real map", async ({ page
   await expectRealMap(page, true);
 });
 
+test.describe("with reduced motion at first", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("when motion stops, the radar goes back to where it started", async ({ page }) => {
+    await openNetwork(page);
+    await expectRealMap(page, true);
+    const box = await page.locator(".maplibregl-canvas").boundingBox();
+    if (box === null) {
+      throw new Error("The map canvas has no box");
+    }
+    // The canvas without its corners: the card's rounded, anti-aliased border sits over them and
+    // can repaint one colour level off on the phone, with the radar unchanged.
+    const inset = 4;
+    const clip = {
+      x: box.x + inset,
+      y: box.y + inset,
+      width: box.width - 2 * inset,
+      height: box.height - 2 * inset,
+    };
+    const shot = () => page.screenshot({ clip });
+    const still = await shot();
+
+    // Motion on: the radar sways, so the map changes.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect.poll(async () => (await shot()).equals(still)).toBe(false);
+
+    // Motion off again: the radar is back exactly where it was.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(async () => (await shot()).equals(still)).toBe(true);
+  });
+});
+
 test.describe("map service down", () => {
   test.use({ mapService: "blocked" });
 

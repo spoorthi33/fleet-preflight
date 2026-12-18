@@ -37,6 +37,15 @@ describe("road shapes", () => {
     },
   );
 
+  it.each(lanes.map((lane) => [`${lane.to}–${lane.from}`, lane] as const))(
+    "finds the road for %s, stored the other way round, reversed",
+    (_, lane) => {
+      const reversed = { from: lane.to, to: lane.from };
+      expect(roadShape(reversed)).toEqual(roadShape(lane)?.toReversed());
+      expect(laneLine(reversed)).toEqual(roadShape(lane)?.toReversed());
+    },
+  );
+
   it("draws a lane with no fetched road as a straight line between its terminals", () => {
     const unfetched = { from: "Cleveland", to: "Pittsburgh" } as const;
     expect(roadShape(unfetched)).toBeUndefined();

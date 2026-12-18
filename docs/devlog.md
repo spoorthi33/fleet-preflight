@@ -66,6 +66,18 @@ import.meta.url)`, which Vite's bundle doesn't have. A `?url` import emits the w
     used the old name, and Vite builds without type-checking.
   - The sprite test passes even with the old "any error before ready" rule, because MapLibre 6.22
     fires `style.load` before the sprite request settles. The unit tests cover the rule itself.
+- Second review, fixed:
+  - A lane finds its road whichever way round the night lists it; a road fetched both ways keeps
+    its own.
+  - If setup after creating the map throws, the map is removed, so its WebGL context is freed.
+  - When the drift stops (reduced motion, a hidden tab, unmount), the radar goes back to its
+    starting position. A browser test compares screenshots of the map without its corners: on the
+    phone, the card's rounded border repaints its four corner pixels one colour level off.
+  - Radar and route updates catch their failures: ignored once the map is removed, a
+    `console.warn` while it is up.
+  - The dark attribution box mixes the page's `--surface` instead of copying its value.
+- Animation time (the radar drift) counts milliseconds on purpose: it isn't domain time, so the
+  Temporal rule doesn't apply to it.
 
 ## 2026-12-18: P0-11 browser tests and an accessibility check
 

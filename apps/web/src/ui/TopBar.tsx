@@ -60,9 +60,9 @@ export function TopBar({
           type="button"
           role="switch"
           aria-checked={rainOnCorridorA}
-          // The full name at every width. No "·", which screen readers can read out as "middle dot";
-          // the visible words are still in it, in order, for voice control.
-          aria-label="Rain on Corridor A"
+          // The full name at every width. The visible word ("Rain" below 1024px) starts it, so voice
+          // control finds it. Which corridor and when are on the timeline's rain strip and the map.
+          aria-label="Rain forecast"
           onClick={() => onRainChange(!rainOnCorridorA)}
           // On: filled, knob right. Off: outlined, knob left. The same font weight both ways, so the
           // pill keeps its width.
@@ -74,10 +74,10 @@ export function TopBar({
         >
           <CloudRain aria-hidden="true" size={16} />
           <span aria-hidden="true" className="hidden lg:inline">
-            Rain · Corridor A
+            Rain forecast
           </span>
-          <span aria-hidden="true" className="hidden sm:inline lg:hidden">
-            Rain · A
+          <span aria-hidden="true" className="lg:hidden">
+            Rain
           </span>
           <span
             aria-hidden="true"

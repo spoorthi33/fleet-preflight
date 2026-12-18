@@ -12,7 +12,7 @@ test("the counts follow the rain switch", async ({ page }) => {
   await page.goto("/");
   const counts = page.getByRole("list", { name: "Missions by status" }).getByRole("listitem");
   const summary = page.getByRole("status");
-  const rain = page.getByRole("switch", { name: "Rain on Corridor A" });
+  const rain = page.getByRole("switch", { name: "Rain forecast" });
 
   await expect(rain).toHaveAttribute("aria-checked", "true");
   await expect(counts).toHaveText(countLines(withRain));

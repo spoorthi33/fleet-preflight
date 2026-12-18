@@ -61,10 +61,10 @@ async function boardReady(page: Page, theme: Theme, phone: boolean): Promise<voi
     throw new Error(`The page isn't in the ${theme} theme`);
   }
   const rain = await page
-    .getByRole("switch", { name: "Rain on Corridor A" })
+    .getByRole("switch", { name: "Rain forecast" })
     .getAttribute("aria-checked");
   if (rain !== "true") {
-    throw new Error("Rain on Corridor A isn't on");
+    throw new Error("The Rain forecast switch isn't on");
   }
   const blocked = await page
     .getByRole("list", { name: "Missions by status" })

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { terminalsOf } from "../board/network";
 import { distanceKm } from "./geometry";
-import { roadShape } from "./road-shapes";
+import { laneLine, roadShape } from "./road-shapes";
 
 const nights = [demoNight({ rainOnCorridorA: true }), demoNight({ rainOnCorridorA: false })];
 
@@ -36,6 +36,21 @@ describe("road shapes", () => {
       expect(distanceKm(shape.at(-1) ?? nowhere, TERMINAL_LOCATIONS[lane.to])).toBeLessThan(1);
     },
   );
+
+  it("draws a lane with no fetched road as a straight line between its terminals", () => {
+    const unfetched = { from: "Cleveland", to: "Pittsburgh" } as const;
+    expect(roadShape(unfetched)).toBeUndefined();
+    expect(laneLine(unfetched)).toEqual([
+      TERMINAL_LOCATIONS.Cleveland,
+      TERMINAL_LOCATIONS.Pittsburgh,
+    ]);
+  });
+
+  it("draws a lane with a fetched road along that road", () => {
+    for (const lane of lanes) {
+      expect(laneLine(lane)).toBe(roadShape(lane));
+    }
+  });
 
   it("stays under 40 KB", () => {
     const bytes = readFileSync(new URL("road-shapes.json", import.meta.url)).byteLength;

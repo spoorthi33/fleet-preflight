@@ -2,7 +2,7 @@ import type { Night } from "@fleet-preflight/domain";
 import type { ReactNode } from "react";
 import { Component, lazy, Suspense, useEffect, useReducer } from "react";
 
-import { INITIAL_MAP_LOAD, MAP_LOAD_TIMEOUT_MS, nextMapLoad } from "../map/load-state";
+import { INITIAL_MAP_LOAD, nextMapLoad, timeoutFor } from "../map/load-state";
 import { MAP_BOX } from "./map-box";
 import { NetworkMap } from "./NetworkMap";
 
@@ -56,20 +56,23 @@ function Placeholder() {
 }
 
 /**
- * The network on a real base map, or, if the map can't load (no WebGL2, MapLibre throws, the style
- * fails or takes over 8 s), the simple drawn map with one quiet line saying so. Never blank.
+ * The network on a real base map, or, if the map can't load (no WebGL2, MapLibre throws, the chunk
+ * takes over 20 s, the style request fails or the style takes over 8 s), the simple drawn map with
+ * one quiet line saying so. Never blank.
  */
 export function NetworkMapPanel({ night }: NetworkMapPanelProps) {
   const [{ load, attempt }, dispatch] = useReducer(nextMapLoad, undefined, () =>
     hasWebGL2() ? INITIAL_MAP_LOAD : nextMapLoad(INITIAL_MAP_LOAD, { type: "no-webgl" }),
   );
 
-  // Each style gets MAP_LOAD_TIMEOUT_MS to load: the first, and each one a theme switch starts.
+  // Each wait has its own limit: CHUNK_TIMEOUT_MS for the download, then MAP_LOAD_TIMEOUT_MS for
+  // each style, counted from when the map is created or the theme switches.
   useEffect(() => {
-    if (load !== "loading") {
+    const limit = timeoutFor(load);
+    if (limit === undefined) {
       return undefined;
     }
-    const timer = setTimeout(() => dispatch({ type: "timeout", attempt }), MAP_LOAD_TIMEOUT_MS);
+    const timer = setTimeout(() => dispatch({ type: "timeout", attempt }), limit);
     return () => clearTimeout(timer);
   }, [load, attempt]);
 

@@ -1,12 +1,14 @@
 import type { FilterSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec";
+import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 
 import { hideTownLabels, isExpressionFilter } from "./style";
 
 const TOWNS = ["Cleveland", "Erie"];
 const EXPRESSION_HIDE = [
-  "!",
-  ["in", ["coalesce", ["get", "name_en"], ["get", "name"]], ["literal", TOWNS]],
+  "all",
+  ["!", ["in", ["coalesce", ["get", "name"], ""], ["literal", TOWNS]]],
+  ["!", ["in", ["coalesce", ["get", "name_en"], ""], ["literal", TOWNS]]],
 ];
 
 function symbol(id: string, filter?: FilterSpecification): LayerSpecification {
@@ -61,6 +63,38 @@ describe("hideTownLabels", () => {
       { id: "place_dot", type: "circle", source: "openmaptiles", "source-layer": "place" },
     ];
     expect(hideTownLabels(layers, TOWNS)).toEqual([]);
+  });
+});
+
+/** Whether a place feature with these names still shows under the layer's new filter. */
+function shows(filter: FilterSpecification | undefined, properties: Record<string, string>) {
+  const compiled = featureFilter(filter, "filter");
+  return compiled.filter({ zoom: 8 }, { type: 1, properties: { class: "city", ...properties } });
+}
+
+describe("hideTownLabels, as MapLibre evaluates it", () => {
+  const places = [
+    { name: "Cleveland" },
+    { name: "Cleveland", name_en: "Cleveland" },
+    { name: "Erie", name_en: "Erie" },
+    // A local name with our town as its English name, and the other way round.
+    { name: "Kleveland", name_en: "Cleveland" },
+    { name: "Erie", name_en: "Lake Erie Town" },
+    { name: "Akron" },
+    { name: "Akron", name_en: "Akron" },
+    {},
+  ];
+
+  it("hides the same places with a legacy filter, an expression filter and no filter", () => {
+    const [legacy] = hideTownLabels([symbol("a", ["==", "class", "city"])], TOWNS);
+    const [expression] = hideTownLabels([symbol("b", ["==", ["get", "class"], "city"])], TOWNS);
+    const [bare] = hideTownLabels([symbol("c")], TOWNS);
+    const results = [legacy, expression, bare].map((change) =>
+      places.map((place) => shows(change?.filter, place)),
+    );
+    expect(results[0]).toEqual([false, false, false, false, false, true, true, true]);
+    expect(results[1]).toEqual(results[0]);
+    expect(results[2]).toEqual(results[0]);
   });
 });
 

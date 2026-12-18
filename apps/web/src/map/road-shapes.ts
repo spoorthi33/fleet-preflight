@@ -3,6 +3,7 @@
 
 import type { LaneCorridor } from "@fleet-preflight/domain";
 import type { LngLat } from "@fleet-preflight/sim";
+import { TERMINAL_LOCATIONS } from "@fleet-preflight/sim";
 
 import shapes from "./road-shapes.json";
 
@@ -21,4 +22,12 @@ const byKey: ReadonlyMap<string, readonly LngLat[]> = new Map(
 /** The lane's road from its `from` to its `to` terminal, or undefined if none was fetched. */
 export function roadShape(lane: Pick<LaneCorridor, "from" | "to">): readonly LngLat[] | undefined {
   return byKey.get(laneKey(lane));
+}
+
+/**
+ * The line the map draws for a lane, and puts its badge and radar on: its road, or a straight line
+ * between its terminals if no road was fetched for it yet.
+ */
+export function laneLine(lane: Pick<LaneCorridor, "from" | "to">): readonly LngLat[] {
+  return roadShape(lane) ?? [TERMINAL_LOCATIONS[lane.from], TERMINAL_LOCATIONS[lane.to]];
 }

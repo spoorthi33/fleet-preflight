@@ -53,18 +53,24 @@ export function isExpressionFilter(filter: unknown): filter is ExpressionFilterS
   }
 }
 
+const NAME_FIELDS = ["name", "name_en"] as const;
+
 function hidingFilter(
   existing: FilterSpecification | undefined,
   names: readonly string[],
 ): FilterSpecification {
-  // The labels read `name_en`, else `name`; a town is hidden if either is one of ours.
+  // The labels read `name_en`, else `name`. Both syntaxes hide a place if either field is one of our
+  // towns, so they behave the same.
   if (existing !== undefined && !isExpressionFilter(existing)) {
     const legacy: LegacyFilterSpecification = existing;
     return ["all", legacy, ["!in", "name", ...names], ["!in", "name_en", ...names]];
   }
   const hide: ExpressionFilterSpecification = [
-    "!",
-    ["in", ["coalesce", ["get", "name_en"], ["get", "name"]], ["literal", [...names]]],
+    "all",
+    ...NAME_FIELDS.map((field): ExpressionFilterSpecification => [
+      "!",
+      ["in", ["coalesce", ["get", field], ""], ["literal", names]],
+    ]),
   ];
   return existing === undefined ? hide : ["all", existing, hide];
 }

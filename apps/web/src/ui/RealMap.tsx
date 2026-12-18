@@ -17,7 +17,7 @@ import { mapSignature, mapSummary, rainLabels } from "../map/labels";
 import type { MapLoadEvent } from "../map/load-state";
 import { isStyleLoadError } from "../map/load-state";
 import { driftRadar, RADAR_SEED, radarPoints } from "../map/radar";
-import { roadShape } from "../map/road-shapes";
+import { laneLine } from "../map/road-shapes";
 import { hideTownLabels } from "../map/style";
 import type { Theme } from "../theme";
 import { MAP_BOX } from "./map-box";
@@ -56,9 +56,7 @@ function routesData(night: Night): GeoJSONData {
       properties: { corridor: lane.corridor },
       geometry: {
         type: "LineString",
-        coordinates: (
-          roadShape(lane) ?? [TERMINAL_LOCATIONS[lane.from], TERMINAL_LOCATIONS[lane.to]]
-        ).map(({ lng, lat }) => [lng, lat]),
+        coordinates: laneLine(lane).map(({ lng, lat }) => [lng, lat]),
       },
     })),
   };
@@ -67,7 +65,7 @@ function routesData(night: Night): GeoJSONData {
 function radarOf(night: Night) {
   return radarPoints(
     night.rain,
-    night.lanes.map((lane) => ({ corridor: lane.corridor, shape: roadShape(lane) ?? [] })),
+    night.lanes.map((lane) => ({ corridor: lane.corridor, shape: laneLine(lane) })),
     RADAR_SEED,
   );
 }
@@ -165,7 +163,7 @@ function addMarkers(map: MapLibreMap, night: Night): Marker[] {
     return new Marker({ element }).setLngLat(TERMINAL_LOCATIONS[terminal]).addTo(map);
   });
   const badges = networkLanes(night).flatMap((each) => {
-    const at = pointAlong(roadShape(each.lane) ?? [], 0.5);
+    const at = pointAlong(laneLine(each.lane), 0.5);
     if (at === undefined) {
       return [];
     }
@@ -249,6 +247,8 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
       report({ type: "create-threw" });
       return undefined;
     }
+    // The style's 8 s starts now, not when the chunk began downloading.
+    report({ type: "created" });
     created.touchZoomRotate.disableRotation();
     // Visual only: not a tab stop, and named by its summary instead of "Map".
     const canvas = created.getCanvas();
@@ -268,7 +268,7 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
       report({ type: "loaded" });
     });
     created.on("error", (event) => {
-      if (isStyleLoadError(event, !styleLoading.current)) {
+      if (isStyleLoadError(event, STYLES[shownTheme.current], !styleLoading.current)) {
         report({ type: "style-error" });
       }
     });

@@ -10,6 +10,7 @@ import {
   selectMission,
   setRain,
   STATUSES,
+  timelineRows,
 } from "../src/board/board-state";
 import { statusLabel } from "../src/board/describe";
 import { formatWindow } from "../src/board/format";
@@ -63,4 +64,22 @@ export function firstSelected() {
 /** "4 Blocked", one entry per status in the toolbar's order. */
 export function countLines(counts: Readonly<Record<Status, number>>): string[] {
   return STATUSES.map((status) => `${counts[status]}${statusLabel(status)}`);
+}
+
+/**
+ * A mission that isn't selected when the board opens, near the top of the screen: on the timeline's
+ * first rows on desktop, or the first cards on a phone.
+ */
+export function unselectedNearTop(layout: "timeline" | "cards"): string {
+  const board = boardWithRain(true);
+  const selected = firstSelected();
+  const ids =
+    layout === "timeline"
+      ? timelineRows(board).flatMap((row) => row.bars.map((bar) => bar.view.mission.id))
+      : listRows(board).map((row) => row.mission.id);
+  const id = ids.find((each) => each !== selected);
+  if (id === undefined) {
+    throw new Error("The demo night has only one mission");
+  }
+  return id;
 }

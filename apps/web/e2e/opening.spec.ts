@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { firstSelected } from "./night";
+import { unselectedNearTop } from "./night";
 
 test.use({ opening: true });
 
@@ -70,12 +70,18 @@ async function holdOpening(page: Page) {
   await page.clock.pauseAt(start + 1000);
 }
 
-/** Every pressed or expanded state on the board, and the Why panel's text, to compare later. */
+/**
+ * Every pressed, expanded or checked control on the whole page (the view switch and the rain switch
+ * too), and the Why panel's text, to compare later.
+ */
 function selectionSnapshot(page: Page) {
   return page.evaluate(() => ({
-    states: [...document.querySelectorAll("main [aria-pressed], main [aria-expanded]")].map(
+    states: [...document.querySelectorAll("[aria-pressed], [aria-expanded], [aria-checked]")].map(
       (element) =>
-        `${element.textContent ?? ""}|${element.getAttribute("aria-pressed") ?? ""}|${element.getAttribute("aria-expanded") ?? ""}`,
+        ["aria-pressed", "aria-expanded", "aria-checked"]
+          .map((name) => element.getAttribute(name) ?? "")
+          .concat(element.textContent ?? "")
+          .join("|"),
     ),
     why: document.querySelector("aside")?.textContent ?? "",
   }));
@@ -102,8 +108,12 @@ test("a click skips it and selects nothing underneath", async ({ page }, testInf
   // Under the layer: a mission that isn't the selected one.
   const target =
     testInfo.project.name === "desktop"
-      ? page.getByRole("button", { pressed: false, name: /^M-\d+ / }).first()
-      : page.locator(`main li [data-mission]:not([data-mission="${firstSelected()}"])`).first();
+      ? page.getByRole("button", { name: new RegExp(`^${unselectedNearTop("timeline")} `) })
+      : page.locator(`main li [data-mission="${unselectedNearTop("cards")}"]`);
+  await expect(target).toHaveAttribute(
+    testInfo.project.name === "desktop" ? "aria-pressed" : "aria-expanded",
+    "false",
+  );
   const box = await target.boundingBox();
   if (box === null) {
     throw new Error("The mission under the layer has no box");
@@ -116,6 +126,7 @@ test("a click skips it and selects nothing underneath", async ({ page }, testInf
     await page.mouse.click(point.x, point.y);
   }
 
+  // Compared once the layer has left the DOM.
   await expect(layer).toHaveCount(0);
   expect(await selectionSnapshot(page)).toEqual(before);
 });

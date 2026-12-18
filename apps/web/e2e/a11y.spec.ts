@@ -55,6 +55,9 @@ async function openMission(page: Page, view: string, phone: boolean) {
 for (const theme of ["light", "dark"] as const) {
   for (const view of ["Timeline", "List", "Network"] as const) {
     test.describe(`${view}, ${theme}`, () => {
+      // The system asks for the other theme, so a pass shows the saved choice won.
+      test.use({ colorScheme: theme === "light" ? "dark" : "light" });
+
       test.beforeEach(async ({ page, baseURL }, testInfo) => {
         test.skip(
           view === "Timeline" && testInfo.project.name === "phone",

@@ -80,3 +80,22 @@ test("the theme menu works from the keyboard", async ({ page }) => {
   // Escape chose nothing.
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 });
+
+test("the corridors table takes focus only when it scrolls sideways", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Network", exact: true }).click();
+  const box = page.getByRole("region", { name: /^Corridors and their lanes/ });
+  const scrolls = await box.evaluate((element) => element.scrollWidth > element.clientWidth);
+  // At 390 px the table is wider than the screen; at 1440 px it fits.
+  expect(scrolls).toBe(testInfo.project.name === "phone");
+  if (scrolls) {
+    await expect(box).toHaveAttribute("tabindex", "0");
+  } else {
+    await expect(box).not.toHaveAttribute("tabindex");
+    // Narrowing the window makes it scroll, and then it takes focus.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(box).toHaveAttribute("tabindex", "0");
+  }
+});

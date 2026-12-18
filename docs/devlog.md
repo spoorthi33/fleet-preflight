@@ -25,7 +25,8 @@ Newest first. What happened, what surprised me, what I'd do differently.
   - Timeline bars had an `aria-label` that said "to" where the bar shows "→" (serious, WCAG 2.5.3).
     The bar is now named by its own text, with the arrow read as "to" and the time after it.
   - On a phone, the corridors table scrolls sideways but nothing in it took focus (serious). The
-    scroll box is now a named, focusable section.
+    scroll box is now a named section that takes focus while it scrolls, and not at widths where
+    the table fits.
   - The toolbar was outside every landmark (moderate). It is now a named section.
 - Surprise: init scripts also run in `about:blank`, where `sessionStorage` throws. That page error
   failed every test until the script checked the origin.
@@ -38,7 +39,7 @@ Newest first. What happened, what surprised me, what I'd do differently.
   after the origin.
 - Oxlint's `no-noninteractive-tabindex` doesn't see a section's implicit region role, and writing the
   role out fails `no-redundant-roles`. One commented inline disable on the corridors scroll box.
-- The whole suite 20 times (`--repeat-each=20`): 1000 tests, 820 passed, 180 skipped (phone-only or
+- The whole suite 20 times (`--repeat-each=20`): 1040 tests, 860 passed, 180 skipped (phone-only or
   desktop-only tests in the other project), 0 failed.
 - Not covered yet: the real map (P0-10) isn't on main. Its tests come with it.
 

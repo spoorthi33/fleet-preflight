@@ -9,9 +9,15 @@ run, why not, and which truck could take over.
 
 ![A 30-second tour: the board on a stormy night, four blocked trips and their reasons, rain switched off and on, assigning a takeover truck, and the network map with radar rain.](docs/images/tour.gif)
 
-![The board at 1440 px: trips on a timeline per truck, colored by status, with rain on corridor A and the selected trip's reasons and takeover trucks on the right.](docs/images/board-1440.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-1440-dark.png">
+  <img src="docs/images/board-1440.png" alt="The board at 1440 px: trips on a timeline per truck, colored by status, with rain on corridor A and the selected trip's reasons and takeover trucks on the right.">
+</picture>
 
-<img src="docs/images/board-390.png" width="300" alt="The board on a 390 px phone: trips grouped by status as cards, with the first blocked trip open to show why and which trucks could take it.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-390-dark.png">
+  <img src="docs/images/board-390.png" width="300" alt="The board on a 390 px phone: trips grouped by status as cards, with the first blocked trip open to show why and which trucks could take it.">
+</picture>
 
 The five towns are real; company names, trucks, trips and data are fictional, and the rain is
 simulated.
@@ -110,7 +116,8 @@ pnpm dev        # http://localhost:5173
 pnpm test
 ```
 
-`pnpm tour` regenerates the tour GIF above (needs ffmpeg).
+`pnpm tour` regenerates every image: the tour GIF (needs ffmpeg), the screenshots and the link
+preview. `pnpm stills` does only the screenshots and the link preview.
 
 All checks, as CI runs them:
 

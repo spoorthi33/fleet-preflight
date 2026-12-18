@@ -85,8 +85,9 @@ deployed on Vercel.
 - **Tests:** 300+ unit and property-based tests (Vitest and fast-check). Property tests run with a
   random seed and print it on failure.
 - **Browser tests:** Playwright runs the production build in Chromium, at desktop and phone sizes,
-  with every outside host blocked and no retries. They cover the opening screen, the night's counts,
-  Assign, and focus and scrolling across layouts.
+  with every outside host blocked (the map gets a stub style) and no retries. They cover the opening
+  screen, the night's counts, Assign, focus and scrolling across layouts, and the map: its labels,
+  a theme switch and the fallback.
 - **Accessibility check:** axe scans Timeline, List and Network in light and dark, at both sizes, with
   and without a mission open. Any moderate, serious or critical violation fails it.
 - **CI** on every pull request: format, lint (Oxlint), typecheck, tests, unused code (knip), build,

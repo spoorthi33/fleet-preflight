@@ -44,6 +44,28 @@ import.meta.url)`, which Vite's bundle doesn't have. A `?url` import emits the w
   - Leaving and reopening the view leaves one map, in the dev build (StrictMode) and the production
     build.
   - No console errors apart from the blocked request.
+- Review fixes:
+  - Before the map is ready, only a failed request for the style itself sends it to the fallback
+    (`isStyleLoadError`). Sprite, glyph, source and tile errors never do.
+  - The 8 s limit starts when the map is created, so a slow download of the map chunk doesn't use it
+    up. The chunk download has its own 20 s limit.
+  - Badges and radar use the same straight-line fallback as the route line, for a lane with no
+    fetched shape.
+  - The label hiding read `name` while the labels show `coalesce(name_en, name)`, so it now checks
+    both fields.
+  - The road-shapes script parses the routing response with Zod (a root dev dependency, script only).
+- After P0-11 merged, the Network view's axe and focus tests failed: the guard aborted the style
+  request, and Chromium logs that as `Failed to load resource: net::ERR_BLOCKED_BY_CLIENT`, a
+  `console.error`. The fixture now serves a stub style for the map service by default, so those tests
+  get the real map without the network. `test.use({ mapService: "blocked" })` leaves the service
+  blocked and expects its abort messages.
+- New browser tests (`e2e/map.spec.ts`): terminal names, badges and rain label with the stub style,
+  and after the rain switch; a live theme switch to the dark style; the fallback with the service
+  blocked; the real map surviving an aborted sprite and glyphs.
+  - The theme test caught a real bug. The style URLs had moved to a shared constant, one call still
+    used the old name, and Vite builds without type-checking.
+  - The sprite test passes even with the old "any error before ready" rule, because MapLibre 6.22
+    fires `style.load` before the sprite request settles. The unit tests cover the rule itself.
 
 ## 2026-12-18: P0-11 browser tests and an accessibility check
 

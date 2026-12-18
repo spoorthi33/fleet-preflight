@@ -107,6 +107,10 @@ Created in task P0-1. Keep this list true as scripts change.
 - Browser tests: `page.goto` resolves before the app mounts, because `main.tsx` awaits its imports. Wait
   for something the app renders before asserting that something is absent. Init scripts also run in
   `about:blank`, where `sessionStorage` throws, so check `location.origin` first.
+- Browser tests never reach the map service: the fixture answers its style URLs with a stub style.
+  To test the fallback, `test.use({ mapService: "blocked" })` (see `apps/web/e2e/map-service.ts`).
+- Prettier reads `.prettierignore` from where it runs. Run `pnpm format` from the root; run inside
+  `apps/web`, it reformats the generated `road-shapes.json`.
 - Start each task's session inside the worktree it edits; the stop hook checks CLAUDE_PROJECT_DIR.
 - MapLibre's CSS makes its container `position: relative; overflow: hidden`, which overrides
   Tailwind's `absolute inset-0` and leaves a zero-height, empty map. Size the container with

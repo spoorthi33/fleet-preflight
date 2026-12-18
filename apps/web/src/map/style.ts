@@ -8,6 +8,14 @@ import type {
   LegacyFilterSpecification,
 } from "@maplibre/maplibre-gl-style-spec";
 
+import type { Theme } from "../theme";
+
+/** OpenFreeMap's base styles, one per theme. The browser tests stub these same URLs. */
+export const MAP_STYLES: Readonly<Record<Theme, string>> = {
+  light: "https://tiles.openfreemap.org/styles/positron",
+  dark: "https://tiles.openfreemap.org/styles/dark",
+};
+
 /** A layer's new filter. */
 export interface FilterChange {
   readonly id: string;

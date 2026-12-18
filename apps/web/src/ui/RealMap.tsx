@@ -18,18 +18,12 @@ import type { MapLoadEvent } from "../map/load-state";
 import { isStyleLoadError } from "../map/load-state";
 import { driftRadar, RADAR_SEED, radarPoints } from "../map/radar";
 import { laneLine } from "../map/road-shapes";
-import { hideTownLabels } from "../map/style";
-import type { Theme } from "../theme";
+import { hideTownLabels, MAP_STYLES } from "../map/style";
 import { MAP_BOX } from "./map-box";
 import { useTheme } from "./useTheme";
 
 // By default MapLibre looks for its worker next to its own module, which Vite bundles away.
 setWorkerUrl(workerUrl);
-
-const STYLES: Readonly<Record<Theme, string>> = {
-  light: "https://tiles.openfreemap.org/styles/positron",
-  dark: "https://tiles.openfreemap.org/styles/dark",
-};
 
 type GeoJSONData = Parameters<GeoJSONSource["setData"]>[0];
 
@@ -229,7 +223,7 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
     try {
       created = new MapLibreMap({
         container: element,
-        style: STYLES[shownTheme.current],
+        style: MAP_STYLES[shownTheme.current],
         bounds: [fit.west, fit.south, fit.east, fit.north],
         fitBoundsOptions: { padding: 36 },
         maxBounds: [limit.west, limit.south, limit.east, limit.north],
@@ -268,7 +262,7 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
       report({ type: "loaded" });
     });
     created.on("error", (event) => {
-      if (isStyleLoadError(event, STYLES[shownTheme.current], !styleLoading.current)) {
+      if (isStyleLoadError(event, MAP_STYLES[shownTheme.current], !styleLoading.current)) {
         report({ type: "style-error" });
       }
     });
@@ -289,7 +283,7 @@ export function RealMap({ night: given, ready, onEvent }: RealMapProps) {
     shownTheme.current = theme;
     styleLoading.current = true;
     report({ type: "restyle" });
-    current.setStyle(STYLES[theme], { diff: false });
+    current.setStyle(MAP_STYLES[theme], { diff: false });
   }, [theme]);
 
   // A changed night (the rain switch): new data, markers and summary on the same map.

@@ -100,6 +100,7 @@ Created in task P0-1. Keep this list true as scripts change.
 - `pnpm add` of a version newer than pnpm's release-age policy doesn't fail: it adds the version to
   `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, which skips the check for it. After every
   `pnpm add`, check that file is unchanged; if not, revert it and pin an older version.
+- Start each task's session inside the worktree it edits; the stop hook checks CLAUDE_PROJECT_DIR.
 - MapLibre's CSS makes its container `position: relative; overflow: hidden`, which overrides
   Tailwind's `absolute inset-0` and leaves a zero-height, empty map. Size the container with
   `h-full w-full` inside a box that has a height (`apps/web/src/ui/map-box.ts`).

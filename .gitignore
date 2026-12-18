@@ -167,3 +167,6 @@ CLAUDE.local.md
 test-results/
 playwright-report/
 blob-report/
+
+# Tour recording (pnpm tour): the MP4 for sharing and the raw video
+apps/web/tour-output/

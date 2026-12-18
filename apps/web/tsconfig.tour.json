@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The tour runs directly under Node (which strips types), with DOM types for code run in the page.
+    "lib": ["es2025", "esnext.temporal", "dom", "dom.iterable"],
+    "types": ["node"],
+    "moduleDetection": "force",
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["tour"]
+}

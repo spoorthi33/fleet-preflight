@@ -29,13 +29,9 @@ function trackWidth(percent: number): string {
   return `calc((100% - ${HEADER}) * ${percent / 100})`;
 }
 
-function barLabel({ view: { mission, verdict, reassignment }, inRain }: TimelineBar): string {
-  // Starts with the visible text, "M-112 Blocked", so speech input can name it (WCAG 2.5.3).
-  const parts = [
-    `${mission.id} ${statusLabel(verdict.status)}`,
-    `${mission.from} to ${mission.to}`,
-    formatWindow(mission),
-  ];
+/** After the visible text: the time, rain and any reassignment, for screen readers. */
+function barDetails({ view: { mission, reassignment }, inRain }: TimelineBar): string {
+  const parts = [formatWindow(mission)];
   if (inRain) {
     parts.push("in rain");
   }
@@ -43,6 +39,16 @@ function barLabel({ view: { mission, verdict, reassignment }, inRain }: Timeline
     parts.push(describeReassignment(reassignment, mission));
   }
   return parts.join(", ");
+}
+
+/** The tooltip: everything about the bar in one line. */
+function barTitle(bar: TimelineBar): string {
+  const { mission, verdict } = bar.view;
+  return [
+    `${mission.id} ${statusLabel(verdict.status)}`,
+    `${mission.from} to ${mission.to}`,
+    barDetails(bar),
+  ].join(", ");
 }
 
 function MissionBar({
@@ -59,13 +65,13 @@ function MissionBar({
   const { mission, verdict } = bar.view;
   const place = placeOnTrack(mission, span);
   const classes = STATUS_CLASSES[verdict.status];
-  const label = barLabel(bar);
   return (
+    // Named by its content, so the name starts with the visible text and speech input can use it
+    // (WCAG 2.5.3): "M-112 Blocked A to B, 19:00–21:00, in rain".
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={label}
-      title={label}
+      title={barTitle(bar)}
       onClick={() => onSelect(mission.id)}
       style={{ left: `${place.left}%`, width: `${place.width}%` }}
       className={`absolute top-4 bottom-1.5 z-10 flex min-w-6 flex-col justify-center overflow-hidden rounded border px-2 text-left text-xs leading-tight ${classes.fill} ${classes.line} ${classes.text} ${bar.inRain ? "rain-hatch" : ""} ${
@@ -74,11 +80,15 @@ function MissionBar({
     >
       <span className="flex items-center gap-1.5 truncate font-semibold">
         <StatusShape status={verdict.status} />
-        {mission.id}
-        <span className="font-normal">{statusLabel(verdict.status)}</span>
-      </span>
+        {mission.id} <span className="font-normal">{statusLabel(verdict.status)}</span>
+      </span>{" "}
+      {/* Drawn as "A → B" but read as "A to B, 21:30–01:30, in rain". One hidden-text span after
+          the origin, because Chrome adds a space around each one, even before a comma. */}
       <span className="truncate">
-        {mission.from} → {mission.to}
+        {mission.from} <span aria-hidden="true">→ {mission.to}</span>
+        <span className="sr-only">
+          to {mission.to}, {barDetails(bar)}
+        </span>
       </span>
     </button>
   );

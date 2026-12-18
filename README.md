@@ -84,7 +84,13 @@ deployed on Vercel.
 
 - **Tests:** 300+ unit and property-based tests (Vitest and fast-check). Property tests run with a
   random seed and print it on failure.
-- **CI** on every pull request: format, lint (Oxlint), typecheck, tests, unused code (knip) and build.
+- **Browser tests:** Playwright runs the production build in Chromium, at desktop and phone sizes,
+  with every outside host blocked and no retries. They cover the opening screen, the night's counts,
+  Assign, and focus and scrolling across layouts.
+- **Accessibility check:** axe scans Timeline, List and Network in light and dark, at both sizes, with
+  and without a mission open. Any moderate, serious or critical violation fails it.
+- **CI** on every pull request: format, lint (Oxlint), typecheck, tests, unused code (knip), build,
+  and the browser tests.
 - **Guard:** secret scanning with gitleaks on every pull request.
 - **Ruleset on main:** changes land only through a pull request, squash-merged, with CI and Guard
   passing on an up-to-date branch. No force pushes or deletion.
@@ -105,6 +111,8 @@ All checks, as CI runs them:
 
 ```sh
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm knip && pnpm build
+pnpm --filter @fleet-preflight/web exec playwright install chromium   # once
+pnpm e2e
 ```
 
 ## Privacy

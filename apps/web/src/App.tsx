@@ -1,4 +1,5 @@
 import { demoNightSpan } from "@fleet-preflight/sim";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -213,6 +214,9 @@ export function App() {
           <WhyPanel selected={board.selected} headingRef={panelHeading} onAssign={assignTruck} />
         )}
       </div>
+
+      {/* Anonymous page-speed numbers for Vercel. Renders nothing; adds its script after mount. */}
+      <SpeedInsights />
     </div>
   );
 }

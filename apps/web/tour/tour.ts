@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { chromium } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page, Request } from "@playwright/test";
 
 import type { Box } from "./overlay.ts";
 import { installOverlay } from "./overlay.ts";
@@ -22,7 +22,8 @@ import { installOverlay } from "./overlay.ts";
 const PORT = 4174;
 const ORIGIN = `http://localhost:${PORT}`;
 const SIZE = { width: 1280, height: 800 };
-const MAX_BYTES = 8 * 1024 * 1024;
+/** 8 MB. Sizes here are in decimal MB (1,000,000 bytes). */
+const MAX_BYTES = 8_000_000;
 /**
  * Tried in order until the GIF fits under MAX_BYTES. The opening's full-screen rain streaks change
  * every pixel in every frame, so it costs the most; in 2026-12 the first setting fit, at about 7.4 MB.
@@ -35,12 +36,18 @@ const GIF_SETTINGS = [
 ] as const;
 /** How long a caption stays up. Never under 2 s, so it can be read. */
 const READ_MS = 2200;
+/** Over this, the GIF isn't written: shorten READ_MS (never under 2000) instead. */
 const TARGET_SECONDS = 35;
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "..");
 const root = join(web, "../..");
 const output = join(web, "tour-output");
 const gifPath = join(root, "docs/images/tour.gif");
+
+// Elapsed time for pacing a recording, not domain time (the Temporal rule is for domain time), so
+// performance.now(): monotonic, unlike Date.now().
+const now = () => performance.now();
+const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(2)} MB`;
 
 function hasFfmpeg(): boolean {
   try {
@@ -51,9 +58,28 @@ function hasFfmpeg(): boolean {
   }
 }
 
-async function waitForServer(url: string, timeoutMs: number): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
+/** Whether anything answers at `url`. */
+async function answers(url: string): Promise<boolean> {
+  try {
+    await fetch(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Waits for the server to answer; fails at once if it exits first (a busy port, for one). */
+async function waitForServer(
+  url: string,
+  timeoutMs: number,
+  exited: () => string | undefined,
+): Promise<void> {
+  const deadline = now() + timeoutMs;
+  while (now() < deadline) {
+    const exit = exited();
+    if (exit !== undefined) {
+      throw new Error(`vite preview exited (${exit}) before it answered at ${url}`);
+    }
     try {
       // oxlint-disable-next-line no-await-in-loop -- polling one server, one try at a time
       if ((await fetch(url)).ok) {
@@ -87,32 +113,52 @@ function expectNumber(what: string, actual: number, expected: number): void {
   }
 }
 
-/** Resolves once no request has been in flight for `quietMs`, or after `capMs` at most. */
-function networkQuiet(page: Page, quietMs: number, capMs: number): () => Promise<void> {
-  const inFlight = new Set<unknown>();
-  let lastChange = Date.now();
-  const add = (request: unknown) => {
-    inFlight.add(request);
-    lastChange = Date.now();
-  };
-  const remove = (request: unknown) => {
-    inFlight.delete(request);
-    lastChange = Date.now();
-  };
-  page.on("request", add);
-  page.on("requestfinished", remove);
-  page.on("requestfailed", remove);
-  return async () => {
-    const deadline = Date.now() + capMs;
-    while (Date.now() < deadline && (inFlight.size > 0 || Date.now() - lastChange < quietMs)) {
-      // oxlint-disable-next-line no-await-in-loop
-      await page.waitForTimeout(100);
+/** Anything not to the app's own server: the map service, once Speed Insights is blocked. */
+const isMapService = (request: Request) => new URL(request.url()).origin !== ORIGIN;
+
+/** A vector tile, by its z/x/y path. */
+const isTile = (url: URL) => /\/\d+\/\d+\/\d+\.pbf$/.test(url.pathname);
+
+/**
+ * Tracks the map service's requests (style, sprites, glyphs and tiles: anything not to the app's own
+ * server). The returned wait resolves once at least one tile was asked for and none of these requests
+ * has been in flight for `quietMs`, or after `capMs`. Context-level events include the tiles MapLibre
+ * asks for (checked by a probe while fixing the P0-12 review).
+ */
+function mapQuiet(context: BrowserContext, quietMs: number, capMs: number): () => Promise<void> {
+  const inFlight = new Set<Request>();
+  let tiles = 0;
+  let lastChange = now();
+  const add = (request: Request) => {
+    if (isMapService(request)) {
+      inFlight.add(request);
+      tiles += isTile(new URL(request.url())) ? 1 : 0;
+      lastChange = now();
     }
-    page.off("request", add);
-    page.off("requestfinished", remove);
-    page.off("requestfailed", remove);
-    if (inFlight.size > 0) {
-      console.warn(`Network still busy after ${capMs} ms (${inFlight.size} requests); going on.`);
+  };
+  const remove = (request: Request) => {
+    if (inFlight.delete(request)) {
+      lastChange = now();
+    }
+  };
+  context.on("request", add);
+  context.on("requestfinished", remove);
+  context.on("requestfailed", remove);
+  return async () => {
+    const deadline = now() + capMs;
+    // The listeners above change these while this waits.
+    const settled = () => tiles > 0 && inFlight.size === 0 && now() - lastChange >= quietMs;
+    while (now() < deadline && !settled()) {
+      // oxlint-disable-next-line no-await-in-loop -- polling until the map service goes quiet
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    context.off("request", add);
+    context.off("requestfinished", remove);
+    context.off("requestfailed", remove);
+    if (tiles === 0 || inFlight.size > 0) {
+      console.warn(
+        `Map tiles not settled after ${capMs} ms (${tiles} tiles asked for, ${inFlight.size} in flight); going on.`,
+      );
     }
   };
 }
@@ -121,7 +167,7 @@ class Tour {
   private cursor = { x: SIZE.width * 0.62, y: SIZE.height * 0.55 };
   private readonly page: Page;
   /** When the tour started, to print when each caption is up (for checking frames). */
-  start = Date.now();
+  start = now();
 
   constructor(page: Page) {
     this.page = page;
@@ -129,7 +175,7 @@ class Tour {
 
   /** Prints the seconds since the start, with a label. */
   mark(label: string): void {
-    console.log(`${((Date.now() - this.start) / 1000).toFixed(1).padStart(5)} s  ${label}`);
+    console.log(`${((now() - this.start) / 1000).toFixed(1).padStart(5)} s  ${label}`);
   }
 
   hold(ms: number): Promise<void> {
@@ -214,16 +260,18 @@ async function record(
     await context.addInitScript(installOverlay, ORIGIN);
 
     const page = await context.newPage();
-    const created = Date.now();
+    // The video starts with the page.
+    const created = now();
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     const tour = new Tour(page);
 
-    // 1. The opening.
-    const started = Date.now();
-    tour.start = started;
+    // 1. The opening. The video is trimmed to start when it appears, less a frame or two for the
+    // polling delay, so the blank page before the app mounts is cut.
     await page.goto(ORIGIN);
     await page.locator(".opening").waitFor({ state: "attached" });
+    const started = now() - 80;
+    tour.start = started;
     await page.locator(".opening").waitFor({ state: "detached", timeout: 10_000 });
     await tour.hold(400);
 
@@ -314,7 +362,7 @@ async function record(
     await tour.quiet();
 
     // 6. The network map: wait for the tiles before the caption.
-    const quiet = networkQuiet(page, 500, 10_000);
+    const quiet = mapQuiet(context, 800, 10_000);
     await tour.click(page.getByRole("button", { name: "Network", exact: true }));
     await page.locator(".maplibregl-canvas").waitFor();
     await page.getByText("Loading map…").waitFor({ state: "detached" });
@@ -334,7 +382,7 @@ async function record(
     await tour.hold(800);
     tour.mark("End card");
     await tour.hold(2200);
-    const ended = Date.now();
+    const ended = now();
 
     if (pageErrors.length > 0) {
       throw new Error(`Page errors during the tour:\n${pageErrors.join("\n")}`);
@@ -346,7 +394,8 @@ async function record(
     }
     return {
       video: await video.path(),
-      startSeconds: (started - created) / 1000,
+      // Playwright's video clock starts a moment after the page, so this can come out just below 0.
+      startSeconds: Math.max(0, (started - created) / 1000),
       tourSeconds: (ended - started) / 1000,
     };
   } finally {
@@ -371,9 +420,10 @@ function makeGif(mp4: string, tmp: string): { fps: number; width: number; bytes:
       // Video compression noise makes frames that look the same differ a little, and a GIF stores
       // each changed pixel again. A light denoise (hqdn3d) removes most of it, keeping text sharp.
       // mpdecimate then drops frames that barely differ from the last; the GIF holds the previous
-      // frame instead, so a held caption costs almost nothing. `max` keeps one frame in every half
-      // second, so the end card keeps its full length.
-      `fps=${fps},hqdn3d=2:2:3:3,mpdecimate=max=${Math.round(fps / 2)},scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
+      // frame instead, so a held caption costs almost nothing. `max` is how many frames in a row
+      // it may drop, so fps / 2 - 1 keeps one frame in every half second and the end card keeps its
+      // full length.
+      `fps=${fps},hqdn3d=2:2:3:3,mpdecimate=max=${Math.round(fps / 2) - 1},scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
       "-fps_mode",
       "vfr",
       "-loop",
@@ -381,13 +431,15 @@ function makeGif(mp4: string, tmp: string): { fps: number; width: number; bytes:
       gif,
     ]);
     const bytes = statSync(gif).size;
-    console.log(`GIF at ${fps} fps, ${width} px: ${(bytes / 1024 / 1024).toFixed(2)} MB`);
+    console.log(`GIF at ${fps} fps, ${width} px: ${megabytes(bytes)}`);
     if (bytes <= MAX_BYTES) {
       copyFileSync(gif, gifPath);
       return { fps, width, bytes };
     }
   }
-  throw new Error("The GIF is over 8 MB at every setting tried; shorten the tour");
+  throw new Error(
+    `The GIF is over ${megabytes(MAX_BYTES)} at every setting tried; shorten the tour`,
+  );
 }
 
 async function main(): Promise<void> {
@@ -401,6 +453,11 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // A server left on the port (say, by an earlier run) would be recorded instead of this build.
+  if (await answers(ORIGIN)) {
+    console.error(`Something already answers at ${ORIGIN}. Stop it, then run \`pnpm tour\` again.`);
+    process.exit(1);
+  }
   execFileSync("pnpm", ["exec", "vite", "build"], { cwd: web, stdio: "inherit" });
   const server = spawn(
     "pnpm",
@@ -411,8 +468,14 @@ async function main(): Promise<void> {
       detached: true,
     },
   );
+  let exit: string | undefined;
+  server.on("exit", (code, signal) => {
+    exit = signal ?? `code ${code}`;
+  });
+  // The server runs in its own process group, so it is stopped by group: on the way out, and on
+  // Ctrl-C or a kill, when `finally` doesn't run.
   const stopServer = () => {
-    if (server.pid !== undefined) {
+    if (server.pid !== undefined && exit === undefined) {
       try {
         process.kill(-server.pid);
       } catch {
@@ -420,8 +483,14 @@ async function main(): Promise<void> {
       }
     }
   };
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+    process.once(signal, () => {
+      stopServer();
+      process.exit(128 + (signal === "SIGINT" ? 2 : signal === "SIGTERM" ? 15 : 1));
+    });
+  }
   try {
-    await waitForServer(ORIGIN, 30_000);
+    await waitForServer(ORIGIN, 30_000, () => exit);
     rmSync(output, { recursive: true, force: true });
     const tmp = join(output, "work");
     mkdirSync(tmp, { recursive: true });
@@ -431,7 +500,10 @@ async function main(): Promise<void> {
       `Tour length: ${tourSeconds.toFixed(1)} s (video trimmed at ${startSeconds.toFixed(2)} s)`,
     );
     if (tourSeconds > TARGET_SECONDS) {
-      console.warn(`Over ${TARGET_SECONDS} s: shorten the caption holds (never under 2 s each).`);
+      throw new Error(
+        `The tour ran ${tourSeconds.toFixed(1)} s, over ${TARGET_SECONDS} s. docs/images/tour.gif is ` +
+          "unchanged. Shorten READ_MS (never under 2000) and run it again.",
+      );
     }
 
     const mp4 = join(output, "tour.mp4");
@@ -454,7 +526,7 @@ async function main(): Promise<void> {
     ]);
     const { fps, width, bytes } = makeGif(mp4, tmp);
     console.log(
-      `Wrote docs/images/tour.gif (${fps} fps, ${width} px, ${(bytes / 1024 / 1024).toFixed(2)} MB)` +
+      `Wrote docs/images/tour.gif (${fps} fps, ${width} px, ${megabytes(bytes)})` +
         ` and apps/web/tour-output/tour.mp4`,
     );
   } finally {

@@ -18,17 +18,29 @@ Newest first. What happened, what surprised me, what I'd do differently.
 - The storyboard had the Assign before rain off. Assigning T-014 to M-112 fixes the one trip that
   rain off leaves blocked (its pass runs out), so "Rain off: only 1 trip blocked" would have been
   false. Rain off and on now comes first.
-- After the Network click, the script waits until no request has been in flight for 500 ms (10 s
-  cap), so the tiles are drawn before the caption.
-- Result: 30.9 s, 12 fps, 960×600, 7.0 MB. The first encode was 12.6 MB at 12 fps, and only 8 fps at
-  800 px fit. Two things cut it without lowering fps or width:
+- After the Network click, the script watches the map service's requests at the context level, and
+  shows the caption once at least one tile was asked for and none has been in flight for 800 ms
+  (10 s cap). MapLibre asks for tiles from its worker, so first a probe checked that Chromium's
+  context `request` and `requestfinished` events include them. They do (`/planet/…/6/17/23.pbf` and
+  the rest).
+- Result: 31.3 s, 12 fps, 960×600, 7.64 MB (sizes in decimal MB, as the script prints them). The
+  first encode was 13.2 MB at 12 fps, and only 8 fps at 800 px fit. Two things cut it without
+  lowering fps or width:
   - `mpdecimate` drops frames that barely change. The GIF holds the last frame instead, so a held
-    caption costs almost nothing. With `max` set to half the fps, a frame is still kept every half
-    second, or the end card shrank to one frame and the GIF lasted 27 s.
+    caption costs almost nothing. `max` is how many frames in a row it may drop; at fps / 2 − 1 a
+    frame is still kept every half second. Without it the end card shrank to one frame and the GIF
+    lasted 27 s.
   - A light denoise (`hqdn3d=2:2:3:3`). Playwright's VP8 video has compression noise, so frames that
     look the same differ, and the GIF stores them again. Text stays sharp.
 - Surprise: the opening costs the most. Its rain streaks move across the whole screen, so its 3 s
-  were 4.7 MB of the first 9 MB encode.
+  were 4.7 MB of the first 9.1 MB encode.
+- Review fixes:
+  - The script refuses to start if something already answers on port 4174, and fails if its own
+    server exits before answering. Ctrl-C stops the server, which runs in its own process group.
+  - The video is trimmed at the opening's first frame.
+  - Over 35 s the script stops without replacing the GIF.
+  - Pacing uses `performance.now()`, which is monotonic. This is elapsed time, not domain time, so
+    the Temporal rule doesn't apply, as in P0-10.
 - `tsconfig.tour.json` type-checks the tour: Node types, DOM types for the code that runs in the
   page, and the flags for running `.ts` directly under Node.
 

@@ -2,6 +2,47 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-18: P0-11 browser tests and an accessibility check
+
+- Playwright 1.66.0 and @axe-core/playwright 4.14.1 now run in the repo (`pnpm e2e`) and in a new
+  required CI job, `e2e`.
+  - They test the production build in `vite preview`, in Chromium, at 1440×900 and 390×844 (with
+    touch).
+  - A fixture blocks every outside host, answers Speed Insights' same-origin script with an empty
+    200, and fails a test on any page error or `console.error`. No retries; failures keep a trace and
+    a screenshot, which CI uploads. Why: [ADR 0004](decisions/0004-browser-tests.md).
+- What they cover:
+  - the opening screen: plays once per tab, click and key skip it, reduced motion, and the 2.5 s safety
+    net with animations off;
+  - the night's counts with rain on (4, 2, 1, 8) and off (1, 1, 1, 12);
+  - Assign on desktop and phone;
+  - the focus and scroll checks from P0-8 that I had been doing by hand;
+  - the theme menu from the keyboard;
+  - axe on every view, theme and size, with and without a mission open.
+- Mission ids, trucks and terminal names come from the demo night through `board-state.ts`, so the
+  tests survive renames.
+- axe found three problems, all now fixed with no rule exclusions:
+  - Timeline bars had an `aria-label` that said "to" where the bar shows "→" (serious, WCAG 2.5.3).
+    The bar is now named by its own text, with the arrow read as "to" and the time after it.
+  - On a phone, the corridors table scrolls sideways but nothing in it took focus (serious). The
+    scroll box is now a named section that takes focus while it scrolls, and not at widths where
+    the table fits.
+  - The toolbar was outside every landmark (moderate). It is now a named section.
+- Surprise: init scripts also run in `about:blank`, where `sessionStorage` throws. That page error
+  failed every test until the script checked the origin.
+- Surprise: `page.goto` returns before the app mounts (`main.tsx` awaits the polyfill check), so
+  "the layer is gone" passed before the layer had appeared. Tests now wait for the layer first.
+- Surprise: a style added from an init script was sometimes lost (`document.documentElement` was still
+  null), so the opening's drive ran anyway. Styles now go into the served HTML via `page.route`.
+- Surprise: Chrome puts a space around every visually hidden span in an accessible name, even before a
+  comma ("Stonebridge , 21:30"). A test on the exact name caught it. The bar now has one hidden span
+  after the origin.
+- Oxlint's `no-noninteractive-tabindex` doesn't see a section's implicit region role, and writing the
+  role out fails `no-redundant-roles`. One commented inline disable on the corridors scroll box.
+- The whole suite 20 times (`--repeat-each=20`): 1040 tests, 860 passed, 180 skipped (phone-only or
+  desktop-only tests in the other project), 0 failed.
+- Not covered yet: the real map (P0-10) isn't on main. Its tests come with it.
+
 ## 2026-12-18: P0-9 README, link preview and opening
 
 - The README now says what the board is, how it decides (from the real constants in

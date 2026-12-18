@@ -30,7 +30,11 @@ Created in task P0-1. Keep this list true as scripts change.
 - Blocked words: `node scripts/check-blocked-words.ts [--range <base>..<head>]` (default
   `origin/main..HEAD`)
 - Local database: `pnpm db:start`, `pnpm db:reset`, `pnpm db:test` (pgTAP). Added in a later task.
-- End-to-end: `pnpm e2e`. Added in a later task.
+- Browser tests (Playwright, Chromium, with axe): `pnpm e2e`. Builds the web app and tests it in
+  `vite preview`.
+  - First time only: `pnpm --filter @fleet-preflight/web exec playwright install chromium`
+  - One file: `pnpm --filter @fleet-preflight/web exec playwright test e2e/night.spec.ts`
+  - Flakiness check: add `--repeat-each=20`.
 
 ## Checks
 
@@ -100,6 +104,9 @@ Created in task P0-1. Keep this list true as scripts change.
 - `pnpm add` of a version newer than pnpm's release-age policy doesn't fail: it adds the version to
   `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, which skips the check for it. After every
   `pnpm add`, check that file is unchanged; if not, revert it and pin an older version.
+- Browser tests: `page.goto` resolves before the app mounts, because `main.tsx` awaits its imports. Wait
+  for something the app renders before asserting that something is absent. Init scripts also run in
+  `about:blank`, where `sessionStorage` throws, so check `location.origin` first.
 - Claude Code can't read or write .env files (deny rule); the owner creates them. The rule matches
   every name starting with `.env`, and an allow rule can't override a deny, so a template, if we ever
   need one, is named `env.example` (no leading dot).

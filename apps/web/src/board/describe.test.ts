@@ -197,6 +197,15 @@ describe("describeStarted", () => {
     );
   });
 
+  it("adds 'as planned' when nothing else is said about the mission", () => {
+    expect(describeStarted(started("2026-12-17T20:40:00Z"), { asPlanned: true })).toBe(
+      "Underway since 19:00 as planned, so it can't be moved.",
+    );
+    expect(describeStarted(started("2026-12-17T23:00:00Z"), { asPlanned: true })).toBe(
+      "Finished at 22:00 as planned, so it can't be moved.",
+    );
+  });
+
   it("words the refusal of an assign for it", () => {
     expect(
       describeRefusal({

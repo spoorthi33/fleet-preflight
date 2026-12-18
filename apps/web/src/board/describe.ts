@@ -117,10 +117,18 @@ function startedClause({ start, end, now }: MissionStarted): string {
     : `underway since ${formatTime(start)}`;
 }
 
-/** Why a mission that has started gets no trucks: "Underway since 19:00, so it can't be moved." */
-export function describeStarted(started: MissionStarted): string {
+/**
+ * Why a mission that has started gets no trucks: "Underway since 19:00, so it can't be moved."
+ * `asPlanned` is for a mission with no reasons, where this is the only line about it: "Finished at
+ * 20:00 as planned, so it can't be moved."
+ */
+export function describeStarted(
+  started: MissionStarted,
+  { asPlanned = false }: { readonly asPlanned?: boolean } = {},
+): string {
   const clause = startedClause(started);
-  return `${clause.charAt(0).toUpperCase()}${clause.slice(1)}, so it can't be moved.`;
+  const planned = asPlanned ? " as planned" : "";
+  return `${clause.charAt(0).toUpperCase()}${clause.slice(1)}${planned}, so it can't be moved.`;
 }
 
 /** "on time", or how late the suggested truck would start it: "1 h late". */

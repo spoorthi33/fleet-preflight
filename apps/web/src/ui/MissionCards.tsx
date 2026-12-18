@@ -8,6 +8,7 @@ import { describeReason, statusLabel } from "../board/describe";
 import { STATUS_CLASSES, StatusShape } from "./status";
 import {
   MissionWhere,
+  hasReasons,
   needsTruck,
   WhyReassigned,
   WhyReasons,
@@ -189,18 +190,16 @@ function MissionCard({ view, selected, buttonRef, onToggle, onAssign }: MissionC
           className="flex flex-col gap-4 border-t border-border px-3 py-3 text-sm"
         >
           <WhyReassigned view={view} />
-          <WhyReasons view={view} />
-          {selected.started !== undefined ? (
-            <WhyStarted started={selected.started} />
-          ) : (
-            needsTruck(view) && (
-              <WhyTrucks
-                missionId={mission.id}
-                suggestions={selected.suggestions}
-                onAssign={onAssign}
-              />
-            )
-          )}
+          <WhyReasons view={view} started={selected.started} />
+          {selected.started !== undefined
+            ? hasReasons(view) && <WhyStarted started={selected.started} />
+            : needsTruck(view) && (
+                <WhyTrucks
+                  missionId={mission.id}
+                  suggestions={selected.suggestions}
+                  onAssign={onAssign}
+                />
+              )}
         </div>
       )}
     </li>

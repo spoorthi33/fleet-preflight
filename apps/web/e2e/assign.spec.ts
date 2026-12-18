@@ -56,7 +56,10 @@ test("desktop: a finished mission says so and has no Assign button", async ({ pa
   await page.locator(`main table [data-mission="${finished}"]`).click();
 
   const panel = page.getByRole("complementary", { name: finished });
-  await expect(panel.getByText("Finished at 20:00, so it can't be moved.")).toBeVisible();
+  await expect(
+    panel.getByText("Finished at 20:00 as planned, so it can't be moved."),
+  ).toBeVisible();
+  await expect(panel.getByText("Nothing stops this mission")).toHaveCount(0);
   await expect(panel.getByRole("button", { name: /^Assign / })).toHaveCount(0);
 });
 
@@ -70,6 +73,7 @@ test("phone: a finished mission's card says so and has no Assign button", async 
   await card.tap();
   await expect(card).toHaveAttribute("aria-expanded", "true");
 
-  await expect(page.getByText("Finished at 20:00, so it can't be moved.")).toBeVisible();
+  await expect(page.getByText("Finished at 20:00 as planned, so it can't be moved.")).toBeVisible();
+  await expect(page.getByText("Nothing stops this mission")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Assign / })).toHaveCount(0);
 });

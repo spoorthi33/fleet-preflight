@@ -4,6 +4,7 @@ import type { Board } from "../board/board-state";
 import { StatusBadge } from "./status";
 import {
   MissionWhere,
+  hasReasons,
   needsTruck,
   WhyReassigned,
   WhyReasons,
@@ -47,14 +48,12 @@ export function WhyPanel({ selected, headingRef, onAssign }: WhyPanelProps) {
         <WhyReassigned view={view} />
       </div>
 
-      <WhyReasons view={view} />
-      {started !== undefined ? (
-        <WhyStarted started={started} />
-      ) : (
-        needsTruck(view) && (
-          <WhyTrucks missionId={mission.id} suggestions={suggestions} onAssign={onAssign} />
-        )
-      )}
+      <WhyReasons view={view} started={started} />
+      {started !== undefined
+        ? hasReasons(view) && <WhyStarted started={started} />
+        : needsTruck(view) && (
+            <WhyTrucks missionId={mission.id} suggestions={suggestions} onAssign={onAssign} />
+          )}
     </aside>
   );
 }

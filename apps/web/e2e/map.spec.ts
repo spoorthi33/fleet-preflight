@@ -49,7 +49,7 @@ test("the real map names every terminal and badges every route", async ({ page }
   await expectRealMap(page, true);
   await expect(page.getByText(rainLabel[0] ?? "")).toBeVisible();
 
-  await page.getByRole("switch", { name: "Rain on Corridor A" }).click();
+  await page.getByRole("switch", { name: "Rain forecast" }).click();
   await expectRealMap(page, false);
   await expect(page.getByText(rainLabel[0] ?? "")).toHaveCount(0);
 });

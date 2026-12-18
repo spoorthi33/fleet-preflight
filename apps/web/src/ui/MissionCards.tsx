@@ -6,7 +6,15 @@ import type { Board, MissionGroup, MissionView, PhoneList } from "../board/board
 import { missionGroups, toggleCard, toggleReady } from "../board/board-state";
 import { describeReason, statusLabel } from "../board/describe";
 import { STATUS_CLASSES, StatusShape } from "./status";
-import { MissionWhere, needsTruck, WhyReassigned, WhyReasons, WhyTrucks } from "./WhyParts";
+import {
+  MissionWhere,
+  hasReasons,
+  needsTruck,
+  WhyReassigned,
+  WhyReasons,
+  WhyStarted,
+  WhyTrucks,
+} from "./WhyParts";
 
 interface MissionCardsProps {
   readonly board: Board;
@@ -182,14 +190,16 @@ function MissionCard({ view, selected, buttonRef, onToggle, onAssign }: MissionC
           className="flex flex-col gap-4 border-t border-border px-3 py-3 text-sm"
         >
           <WhyReassigned view={view} />
-          <WhyReasons view={view} />
-          {needsTruck(view) && (
-            <WhyTrucks
-              missionId={mission.id}
-              suggestions={selected.suggestions}
-              onAssign={onAssign}
-            />
-          )}
+          <WhyReasons view={view} started={selected.started} />
+          {selected.started !== undefined
+            ? hasReasons(view) && <WhyStarted started={selected.started} />
+            : needsTruck(view) && (
+                <WhyTrucks
+                  missionId={mission.id}
+                  suggestions={selected.suggestions}
+                  onAssign={onAssign}
+                />
+              )}
         </div>
       )}
     </li>

@@ -1,6 +1,6 @@
 import type { Status } from "@fleet-preflight/domain";
 import { evaluateNight } from "@fleet-preflight/domain";
-import { demoNight } from "@fleet-preflight/sim";
+import { demoNight, demoNightSpan } from "@fleet-preflight/sim";
 import { describe, expect, it } from "vitest";
 
 import type { Board, BoardState } from "./board-state";
@@ -26,8 +26,15 @@ function truckOf(board: Board, missionId: string): string | undefined {
   return board.missions.find((view) => view.mission.id === missionId)?.mission.truckId;
 }
 
-// Works with rain off; with rain on, T-004's moved window runs into the rain on corridor A.
-const RAIN_SENSITIVE = { missionId: "M-101", truckId: "T-004" } as const;
+// M-101 finished at 20:00, so it can't be moved at the board's 20:40.
+const STARTED = { missionId: "M-101", truckId: "T-004" } as const;
+
+// Seen at 17:59, before any mission starts: works with rain off; with rain on, T-008's moved window
+// runs into the rain on corridor A.
+const RAIN_SENSITIVE = { missionId: "M-101", truckId: "T-008" } as const;
+function beforeTheNight(rainOnCorridorA: boolean) {
+  return { ...demoNight({ rainOnCorridorA }), now: demoNightSpan.start.subtract({ minutes: 1 }) };
+}
 
 describe("initialBoardState", () => {
   it("opens with rain on, nothing assigned and M-112 selected", () => {
@@ -46,11 +53,32 @@ describe("initialBoardState", () => {
     expect(board.refused).toEqual([]);
   });
 
+  it("reads 1 blocked, 1 at risk, 1 reassigned, 12 ready with rain off", () => {
+    const board = deriveBoard(setRain(initialBoardState(), false));
+    expect(board.counts).toEqual({ blocked: 1, "at-risk": 1, reassigned: 1, ready: 12 });
+  });
+
   it("suggests trucks for M-112, T-014 first", () => {
     const board = deriveBoard(initialBoardState());
     expect(board.selected?.view.mission.id).toBe("M-112");
     expect(board.selected?.suggestions[0]?.truckId).toBe("T-014");
     expect(board.selected?.suggestions.length).toBeLessThanOrEqual(3);
+    expect(board.selected?.started).toBeUndefined();
+  });
+
+  it("suggests no trucks for a mission that has started, and says when it started", () => {
+    const night = demoNight({ rainOnCorridorA: true });
+    for (const missionId of ["M-101", "M-115"]) {
+      const board = deriveBoard(selectMission(initialBoardState(), missionId));
+      const mission = night.missions.find((each) => each.id === missionId);
+      expect(board.selected?.suggestions).toEqual([]);
+      expect(board.selected?.started).toEqual({
+        code: "mission-started",
+        start: mission?.start,
+        end: mission?.end,
+        now: night.now,
+      });
+    }
   });
 });
 
@@ -74,21 +102,26 @@ describe("assignments", () => {
     expect(truckOf(deriveBoard(onAgain), "M-112")).toBe("T-014");
   });
 
-  it("reports an assignment the rain makes impossible, and keeps it in the state", () => {
-    const rainOff = addAssignment(
-      setRain(initialBoardState(), false),
-      RAIN_SENSITIVE.missionId,
-      RAIN_SENSITIVE.truckId,
-    );
-    expect(deriveBoard(rainOff).refused).toEqual([]);
-    expect(truckOf(deriveBoard(rainOff), "M-101")).toBe("T-004");
-
-    const rainOn = setRain(rainOff, true);
-    const board = deriveBoard(rainOn);
-    expect(rainOn.assignments).toEqual([RAIN_SENSITIVE]);
+  it("reports an assignment for a mission that has started, and keeps it in the state", () => {
+    const state = addAssignment(initialBoardState(), STARTED.missionId, STARTED.truckId);
+    const board = deriveBoard(state);
+    expect(state.assignments).toEqual([STARTED]);
     expect(truckOf(board, "M-101")).toBe("T-005");
-    expect(board.refused).toHaveLength(1);
-    const [refused] = board.refused;
+    expect(board.counts).toEqual(deriveBoard(initialBoardState()).counts);
+    expect(
+      board.refused.map((each) => [each.position, each.assignment, each.refusal.reason]),
+    ).toEqual([[0, STARTED, "mission-started"]]);
+  });
+
+  it("reports an assignment the rain makes impossible", () => {
+    const rainOff = replay(beforeTheNight(false), [RAIN_SENSITIVE]);
+    expect(rainOff.refused).toEqual([]);
+    expect(rainOff.night.missions.find((each) => each.id === "M-101")?.truckId).toBe("T-008");
+
+    const rainOn = replay(beforeTheNight(true), [RAIN_SENSITIVE]);
+    expect(rainOn.night.missions.find((each) => each.id === "M-101")?.truckId).toBe("T-005");
+    expect(rainOn.refused).toHaveLength(1);
+    const [refused] = rainOn.refused;
     expect(refused?.assignment).toEqual(RAIN_SENSITIVE);
     expect(refused?.refusal.reason).toBe("not-qualified");
     expect(
@@ -101,14 +134,14 @@ describe("assignments", () => {
     const night = demoNight({ rainOnCorridorA: true });
     const result = replay(night, [
       { missionId: "M-112", truckId: "T-005" },
-      RAIN_SENSITIVE,
+      STARTED,
       { missionId: "M-112", truckId: "T-014" },
     ]);
     expect(
       result.refused.map((each) => [each.position, each.assignment, each.refusal.reason]),
     ).toEqual([
       [0, { missionId: "M-112", truckId: "T-005" }, "same-truck"],
-      [1, RAIN_SENSITIVE, "not-qualified"],
+      [1, STARTED, "mission-started"],
     ]);
     expect(result.night.missions.find((each) => each.id === "M-112")?.truckId).toBe("T-014");
   });

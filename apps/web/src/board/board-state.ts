@@ -4,6 +4,7 @@
 import type {
   Assignment,
   Mission,
+  MissionStarted,
   Night,
   Reassignment,
   Status,
@@ -57,7 +58,14 @@ export interface Board {
   readonly refused: readonly RefusedReassign[];
   readonly counts: Readonly<Record<Status, number>>;
   readonly selected:
-    { readonly view: MissionView; readonly suggestions: readonly Suggestion[] } | undefined;
+    | {
+        readonly view: MissionView;
+        /** Empty when the mission has started. */
+        readonly suggestions: readonly Suggestion[];
+        /** Set when the mission has started, so it can't be moved. */
+        readonly started: MissionStarted | undefined;
+      }
+    | undefined;
 }
 
 /** A mission's bar on the timeline. */
@@ -147,7 +155,11 @@ export function deriveBoard(state: BoardState): Board {
   let selected: Board["selected"];
   if (view !== undefined) {
     const result = suggestTrucks(night, view.mission.id);
-    selected = { view, suggestions: result.ok ? result.suggestions : [] };
+    selected = {
+      view,
+      suggestions: result.ok ? result.suggestions : [],
+      started: !result.ok && result.reason === "mission-started" ? result.started : undefined,
+    };
   }
   return { night, missions, refused, counts: countByStatus(missions), selected };
 }

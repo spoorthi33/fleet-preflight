@@ -48,3 +48,14 @@ export type RiskReason =
       readonly passValidUntil: Temporal.Instant;
       readonly margin: Temporal.Duration;
     };
+
+/**
+ * Suggestions and assign only: the mission started at or before `now` (running or finished), so it
+ * can't be moved. The facts let the words say which.
+ */
+export interface MissionStarted {
+  readonly code: "mission-started";
+  readonly start: Temporal.Instant;
+  readonly end: Temporal.Instant;
+  readonly now: Temporal.Instant;
+}

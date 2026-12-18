@@ -1,4 +1,4 @@
-import type { Suggestion } from "@fleet-preflight/domain";
+import type { MissionStarted, Suggestion } from "@fleet-preflight/domain";
 import { useId } from "react";
 
 import type { MissionView } from "../board/board-state";
@@ -7,9 +7,15 @@ import {
   describeQualification,
   describeReason,
   describeReassignment,
+  describeStarted,
 } from "../board/describe";
 import { formatWindow } from "../board/format";
 import { StatusShape } from "./status";
+
+/** True when the rules gave the mission any reason, blocking or risk. */
+export function hasReasons({ verdict }: MissionView): boolean {
+  return verdict.blocking.length > 0 || verdict.risks.length > 0;
+}
 
 /** True when the mission needs another truck: blocked or at risk. */
 export function needsTruck({ verdict }: MissionView): boolean {
@@ -34,8 +40,18 @@ export function WhyReassigned({ view }: { readonly view: MissionView }) {
   );
 }
 
-/** "Why": every reason the rules gave, as sentences. Shared by the Why panel and the phone cards. */
-export function WhyReasons({ view }: { readonly view: MissionView }) {
+/**
+ * "Why": every reason the rules gave, as sentences. Shared by the Why panel and the phone cards. A
+ * started mission with no reasons gets one line instead: "Finished at 20:00 as planned, so it can't
+ * be moved."
+ */
+export function WhyReasons({
+  view,
+  started,
+}: {
+  readonly view: MissionView;
+  readonly started: MissionStarted | undefined;
+}) {
   const headingId = useId();
   const { mission, verdict } = view;
   const reasons = [...verdict.blocking, ...verdict.risks];
@@ -45,7 +61,11 @@ export function WhyReasons({ view }: { readonly view: MissionView }) {
         Why
       </h3>
       {reasons.length === 0 ? (
-        <p className="text-muted">Nothing stops this mission. It can run as planned.</p>
+        <p className="text-muted">
+          {started === undefined
+            ? "Nothing stops this mission. It can run as planned."
+            : describeStarted(started, { asPlanned: true })}
+        </p>
       ) : (
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {reasons.map((reason) => (
@@ -57,6 +77,14 @@ export function WhyReasons({ view }: { readonly view: MissionView }) {
       )}
     </section>
   );
+}
+
+/**
+ * In place of the trucks, for a mission that has started and has reasons: "Finished at 20:00, so it
+ * can't be moved." With no reasons, WhyReasons says it instead.
+ */
+export function WhyStarted({ started }: { readonly started: MissionStarted }) {
+  return <p className="text-muted">{describeStarted(started)}</p>;
 }
 
 interface WhyTrucksProps {

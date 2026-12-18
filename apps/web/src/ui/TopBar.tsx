@@ -32,7 +32,10 @@ function LogoSlot({ motion }: { motion: LogoMotion }) {
   );
 }
 
-/** The app bar: one 52px row with the product, the night, the rain switch and the theme. */
+/**
+ * The app bar: one 52px row with the product, the night, the rain switch and the theme. Below 360px
+ * the padding and gap shrink, so the row still fits at 320px.
+ */
 export function TopBar({
   span,
   now,
@@ -42,7 +45,7 @@ export function TopBar({
   logoMotion,
 }: TopBarProps) {
   return (
-    <header className="flex h-13 items-center gap-3 border-b border-border bg-surface px-4">
+    <header className="flex h-13 items-center gap-2 border-b border-border bg-surface px-3 min-[360px]:gap-3 min-[360px]:px-4">
       <div className="flex items-center gap-2">
         <LogoSlot motion={logoMotion} />
         <h1 className="text-[0.9375rem] font-semibold whitespace-nowrap">Fleet Preflight</h1>
@@ -60,9 +63,9 @@ export function TopBar({
           type="button"
           role="switch"
           aria-checked={rainOnCorridorA}
-          // The full name at every width. No "·", which screen readers can read out as "middle dot";
-          // the visible words are still in it, in order, for voice control.
-          aria-label="Rain on Corridor A"
+          // The full name at every width. The visible word ("Rain" below 1024px) starts it, so voice
+          // control finds it. Which corridor and when are on the timeline's rain strip and the map.
+          aria-label="Rain forecast"
           onClick={() => onRainChange(!rainOnCorridorA)}
           // On: filled, knob right. Off: outlined, knob left. The same font weight both ways, so the
           // pill keeps its width.
@@ -74,10 +77,10 @@ export function TopBar({
         >
           <CloudRain aria-hidden="true" size={16} />
           <span aria-hidden="true" className="hidden lg:inline">
-            Rain · Corridor A
+            Rain forecast
           </span>
-          <span aria-hidden="true" className="hidden sm:inline lg:hidden">
-            Rain · A
+          <span aria-hidden="true" className="lg:hidden">
+            Rain
           </span>
           <span
             aria-hidden="true"

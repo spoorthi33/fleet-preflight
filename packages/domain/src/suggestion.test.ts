@@ -109,41 +109,32 @@ describe("suggestions", () => {
   });
 
   it("free time is never earlier than now", () => {
+    // M9 ended at 19:00, so T9 would be free at 19:30, but now is 21:00.
     const tonight = withCandidates({
-      now: at("23:00"),
+      now: at("21:00"),
       trucks: [truck("T9", { rainCleared: true })],
       missions: [mission("M9", "T9", "18:00", "19:00", { from: "Erie", to: "Cleveland" })],
     });
     const t9 = suggestionFor(tonight, "T9");
-    expect(t9?.qualifies.freeAt.toString()).toBe(at("23:00").toString());
-    expect(t9?.start.toString()).toBe(at("23:00").toString());
-  });
-
-  it("never starts in the past: a mission whose start has passed gets a delay > 0", () => {
-    const tonight = night({ ...workedExample, now: at("22:00") });
-    const t2 = suggestionFor(tonight, "T2");
-    expect(t2?.delay.total("minutes")).toBe(30);
-    expect(t2?.start.toString()).toBe(at("22:00").toString());
-    for (const suggestion of suggestionsFor(tonight)) {
-      expect(Temporal.Instant.compare(suggestion.start, tonight.now)).toBeGreaterThanOrEqual(0);
-      expect(suggestion.delay.sign).toBe(1);
-    }
+    expect(t9?.qualifies.freeAt.toString()).toBe(at("21:00").toString());
+    expect(t9?.start.toString()).toBe(at("21:30").toString());
   });
 
   it("finds a truck's location from missions up to the moved start, not the planned start", () => {
-    // M1 was due at 21:30; now is 23:00. T9 ran Cleveland -> Youngstown 21:40-22:20, after the planned
-    // start, so it is at Youngstown: free at 23:00, plus 45 min reposition.
+    // Now is 21:00. Looking up to M1's planned 21:30 start, T9 is at Youngstown, free from 21:00, plus
+    // 45 min reposition: 21:45. But X (Youngstown -> Cleveland, 21:40-22:20) starts before then, so
+    // T9 is really at Cleveland, free at 22:50.
     const tonight = withCandidates({
-      now: at("23:00"),
-      trucks: [truck("T9", { rainCleared: true })],
-      missions: [mission("X", "T9", "21:40", "22:20", { from: "Cleveland", to: "Youngstown" })],
+      now: at("21:00"),
+      trucks: [truck("T9", { rainCleared: true, startTerminal: "Youngstown" })],
+      missions: [mission("X", "T9", "21:40", "22:20", { from: "Youngstown", to: "Cleveland" })],
     });
     const t9 = suggestionFor(tonight, "T9");
-    expect(t9?.qualifies.location).toBe("Youngstown");
-    expect(t9?.qualifies.repositioned).toBe(true);
-    expect(t9?.qualifies.freeAt.toString()).toBe(at("23:00").toString());
-    expect(t9?.start.toString()).toBe(at("23:45").toString());
-    expect(t9?.delay.total("minutes")).toBe(135);
+    expect(t9?.qualifies.location).toBe("Cleveland");
+    expect(t9?.qualifies.repositioned).toBe(false);
+    expect(t9?.qualifies.freeAt.toString()).toBe(at("22:50").toString());
+    expect(t9?.start.toString()).toBe(at("22:50").toString());
+    expect(t9?.delay.total("minutes")).toBe(80);
   });
 
   it("breaks a tie on start and end by mission id, whatever order the night lists them in", () => {
@@ -274,5 +265,39 @@ describe("suggestions", () => {
 
   it("an unknown mission is a value, not an exception", () => {
     expect(suggestTrucks(workedExample, "M404")).toEqual({ ok: false, reason: "mission-unknown" });
+  });
+});
+
+/** The refusal for M1 (21:30 -> 01:15) once it has started. */
+function startedAt(now: string): unknown {
+  return plain({
+    ok: false,
+    reason: "mission-started",
+    started: { code: "mission-started", start: at("21:30"), end: at("01:15"), now: at(now) },
+  });
+}
+
+describe("suggestions for a mission that has started", () => {
+  it("gives no trucks once it is underway", () => {
+    expect(plain(suggestTrucks(night({ ...workedExample, now: at("22:00") }), "M1"))).toEqual(
+      startedAt("22:00"),
+    );
+  });
+
+  it("counts a mission starting exactly at now as started", () => {
+    expect(plain(suggestTrucks(night({ ...workedExample, now: at("21:30") }), "M1"))).toEqual(
+      startedAt("21:30"),
+    );
+  });
+
+  it("gives no trucks once it has finished", () => {
+    expect(plain(suggestTrucks(night({ ...workedExample, now: at("02:00") }), "M1"))).toEqual(
+      startedAt("02:00"),
+    );
+  });
+
+  it("still suggests trucks a minute before it starts", () => {
+    const tonight = night({ ...workedExample, now: at("21:29") });
+    expect(suggestionsFor(tonight).map((s) => s.truckId)).toEqual(["T2", "T4", "T3"]);
   });
 });

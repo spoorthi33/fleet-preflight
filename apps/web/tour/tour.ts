@@ -271,7 +271,7 @@ async function record(
     await tour.quiet();
 
     // 4. Rain off, then on again.
-    const rain = page.getByRole("switch", { name: "Rain on Corridor A" });
+    const rain = page.getByRole("switch", { name: "Rain forecast" });
     await tour.showCursor();
     await tour.click(rain);
     await page.waitForFunction(

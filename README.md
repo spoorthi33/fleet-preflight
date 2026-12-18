@@ -25,7 +25,7 @@ simulated.
 
 ## What you can do
 
-- Turn rain on and off for corridor A, and watch trips change status.
+- Switch the Rain forecast off and on (rain on corridor A, 21:00–03:00), and watch trips change status.
 - Open a trip to see why it got its status, in plain words.
 - Give a blocked trip to one of the suggested trucks.
 - Switch between Timeline, List and Network views.
@@ -54,7 +54,8 @@ truck or time tonight), then ready.
 
 ### Takeover suggestions
 
-For a trip, every other truck is tried:
+A trip that has already started (or finished) can't be moved, so it gets none. For any other trip,
+every other truck is tried:
 
 1. Find where the truck will be and when it's free: the end of its last trip before this one, plus 30
    minutes turnaround, or its start terminal and the current time.
@@ -82,7 +83,7 @@ flowchart LR
   verdicts --> board["apps/web board-state.ts<br/>deriveBoard: replays assigns,<br/>verdicts, suggestions"]
   board --> words["describe.ts · format.ts<br/>reasons to words"]
   words --> views["Views<br/>Timeline · List (table or phone cards) · Network<br/>Why panel"]
-  views -- "rain switch, Assign, select" --> state
+  views -- "Rain forecast switch, Assign, select" --> state
 ```
 
 Every change (rain, an assign, a selection) updates `BoardState`. `deriveBoard` rebuilds the night from

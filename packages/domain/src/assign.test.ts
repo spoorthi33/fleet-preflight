@@ -39,6 +39,15 @@ function assigned(result: ReturnType<typeof assign>): Night {
   return result.night;
 }
 
+/** The refusal for M1 (21:30 -> 01:15) once it has started. */
+function startedAt(now: string): unknown {
+  return plain({
+    ok: false,
+    reason: "mission-started",
+    started: { code: "mission-started", start: at("21:30"), end: at("01:15"), now: at(now) },
+  });
+}
+
 describe("assign", () => {
   it("moves and shifts the mission and records the original truck and window", () => {
     const after = assigned(assign(tonight(), "M1", "T3"));
@@ -163,5 +172,35 @@ describe("assign", () => {
         ],
       }),
     );
+  });
+
+  describe("a mission that has started", () => {
+    it("refuses once it is underway, even for a truck that would qualify", () => {
+      expect(plain(assign(night({ ...tonight(), now: at("22:00") }), "M1", "T3"))).toEqual(
+        startedAt("22:00"),
+      );
+    });
+
+    it("counts a mission starting exactly at now as started", () => {
+      expect(plain(assign(night({ ...tonight(), now: at("21:30") }), "M1", "T3"))).toEqual(
+        startedAt("21:30"),
+      );
+    });
+
+    it("refuses once it has finished", () => {
+      expect(plain(assign(night({ ...tonight(), now: at("02:00") }), "M1", "T3"))).toEqual(
+        startedAt("02:00"),
+      );
+    });
+
+    it("refuses before checking the truck", () => {
+      expect(plain(assign(night({ ...tonight(), now: at("22:00") }), "M1", "T404"))).toEqual(
+        startedAt("22:00"),
+      );
+    });
+
+    it("still assigns a minute before it starts", () => {
+      expect(assign(night({ ...tonight(), now: at("21:29") }), "M1", "T3").ok).toBe(true);
+    });
   });
 });

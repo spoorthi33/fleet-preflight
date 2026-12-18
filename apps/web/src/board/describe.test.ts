@@ -9,6 +9,7 @@ import {
   describeReason,
   describeReassignment,
   describeRefusal,
+  describeStarted,
   introSentence,
   introShort,
   ruleSentences,
@@ -166,6 +167,53 @@ describe("describeRefusal", () => {
     ).toBe(
       "T-004 can't take M-101 now. T-004 isn't cleared for rain. Corridor A has rain 21:00–03:00. Overlaps M-118 on the same truck.",
     );
+  });
+});
+
+describe("describeStarted", () => {
+  const start = instant("2026-12-17T19:00:00Z");
+  const end = instant("2026-12-17T22:00:00Z");
+  const started = (now: string) =>
+    ({ code: "mission-started", start, end, now: instant(now) }) as const;
+
+  it("says since when a running mission has been underway", () => {
+    expect(describeStarted(started("2026-12-17T20:40:00Z"))).toBe(
+      "Underway since 19:00, so it can't be moved.",
+    );
+  });
+
+  it("counts a mission starting exactly now as underway", () => {
+    expect(describeStarted(started("2026-12-17T19:00:00Z"))).toBe(
+      "Underway since 19:00, so it can't be moved.",
+    );
+  });
+
+  it("says when a mission finished, including one that ended exactly now", () => {
+    expect(describeStarted(started("2026-12-17T22:00:00Z"))).toBe(
+      "Finished at 22:00, so it can't be moved.",
+    );
+    expect(describeStarted(started("2026-12-17T23:00:00Z"))).toBe(
+      "Finished at 22:00, so it can't be moved.",
+    );
+  });
+
+  it("adds 'as planned' when nothing else is said about the mission", () => {
+    expect(describeStarted(started("2026-12-17T20:40:00Z"), { asPlanned: true })).toBe(
+      "Underway since 19:00 as planned, so it can't be moved.",
+    );
+    expect(describeStarted(started("2026-12-17T23:00:00Z"), { asPlanned: true })).toBe(
+      "Finished at 22:00 as planned, so it can't be moved.",
+    );
+  });
+
+  it("words the refusal of an assign for it", () => {
+    expect(
+      describeRefusal({
+        assignment: { missionId: "M-115", truckId: "T-008" },
+        position: 0,
+        refusal: { ok: false, reason: "mission-started", started: started("2026-12-17T20:40:00Z") },
+      }),
+    ).toBe("M-115 can't be moved: underway since 19:00.");
   });
 });
 

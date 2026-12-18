@@ -193,6 +193,22 @@ describe("night properties", () => {
     );
   });
 
+  it("a mission that has started (start <= now) gets no suggestion and no successful assign", () => {
+    fc.assert(
+      fc.property(nightArbitrary, (generated) => {
+        for (const m of generated.missions) {
+          if (Temporal.Instant.compare(m.start, generated.now) > 0) continue;
+          const suggestions = suggestTrucks(generated, m.id);
+          expect(suggestions.ok ? "ok" : suggestions.reason).toBe("mission-started");
+          for (const t of generated.trucks) {
+            const result = assign(generated, m.id, t.id);
+            expect(result.ok ? "ok" : result.reason).toBe("mission-started");
+          }
+        }
+      }),
+    );
+  });
+
   it("suggestions: at most 3, sorted as ranked, never the current truck", () => {
     fc.assert(
       fc.property(nightArbitrary, (generated) => {

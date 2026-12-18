@@ -1,7 +1,11 @@
 import { CloudRain } from "lucide-react";
 import type { ReactNode } from "react";
+import { useRef, useState } from "react";
 
 import { formatNightLine } from "../board/format";
+import type { LogoMotion } from "../opening";
+import { LogoTruck } from "./LogoTruck";
+import { useAnimationDone } from "./useAnimationDone";
 
 interface TopBarProps {
   readonly span: { readonly start: Temporal.Instant; readonly end: Temporal.Instant };
@@ -9,32 +13,38 @@ interface TopBarProps {
   readonly rainOnCorridorA: boolean;
   readonly onRainChange: (on: boolean) => void;
   readonly themeControl: ReactNode;
+  readonly logoMotion: LogoMotion;
 }
 
-/** The product mark: two terminals joined by a lane, on the accent color. Decorative. */
-function Mark() {
+/**
+ * The truck next to the name. It drives in once (CSS "logo-drive", about 0.8 s) when `motion` turns
+ * to "drive", and keeps its width while hidden so nothing shifts. The speed lines and bob run only
+ * until it parks.
+ */
+function LogoSlot({ motion }: { motion: LogoMotion }) {
+  const [parked, setParked] = useState(false);
+  const slot = useRef<HTMLSpanElement>(null);
+  useAnimationDone(slot, "logo-drive", () => setParked(true));
   return (
-    <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 22 22">
-      <rect width="22" height="22" rx="5" className="fill-accent" />
-      <path
-        d="M7 15L15 7"
-        fill="none"
-        strokeWidth="2"
-        strokeLinecap="round"
-        className="stroke-surface"
-      />
-      <circle cx="6.5" cy="15.5" r="2.5" className="fill-surface" />
-      <circle cx="15.5" cy="6.5" r="2.5" className="fill-surface" />
-    </svg>
+    <span className="logo-slot block w-11 shrink-0" data-motion={motion} ref={slot}>
+      <LogoTruck moving={motion === "drive" && !parked} className="block w-11" />
+    </span>
   );
 }
 
 /** The app bar: one 52px row with the product, the night, the rain switch and the theme. */
-export function TopBar({ span, now, rainOnCorridorA, onRainChange, themeControl }: TopBarProps) {
+export function TopBar({
+  span,
+  now,
+  rainOnCorridorA,
+  onRainChange,
+  themeControl,
+  logoMotion,
+}: TopBarProps) {
   return (
     <header className="flex h-13 items-center gap-3 border-b border-border bg-surface px-4">
       <div className="flex items-center gap-2">
-        <Mark />
+        <LogoSlot motion={logoMotion} />
         <h1 className="text-[0.9375rem] font-semibold whitespace-nowrap">Fleet Preflight</h1>
       </div>
       <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />

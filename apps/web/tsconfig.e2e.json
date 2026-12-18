@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Browser tests run in Node (with the DOM types for code passed to the page), not in Vite.
+    "lib": ["es2025", "esnext.temporal", "dom", "dom.iterable"],
+    "types": ["node"],
+    "moduleDetection": "force"
+  },
+  "include": ["e2e", "playwright.config.ts"]
+}

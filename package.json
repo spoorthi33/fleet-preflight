@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit -p . && pnpm -r typecheck",
     "test": "vitest run",
     "knip": "knip",
-    "build": "pnpm -r --if-present build"
+    "build": "pnpm -r --if-present build",
+    "e2e": "pnpm --filter @fleet-preflight/web e2e"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

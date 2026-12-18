@@ -162,3 +162,8 @@ CLAUDE.local.md
 
 # Local handoff notes between reviewers and Claude Code (never committed)
 .notes/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

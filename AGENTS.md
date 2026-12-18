@@ -7,11 +7,11 @@ built to keep up on bad nights. The towns are real; company names, trucks, missi
 
 - `packages/domain`: pure TypeScript rules (eligibility, state machines, reasons). No I/O.
 - `packages/sim`: the hand-written demo night the board shows (`demoNight({ rainOnCorridorA })`),
-  checked against the domain rules by its tests. The seeded simulator and storm scenarios come later.
-- `apps/web`: React app (dispatch board, recovery views).
-- `supabase/`: migrations (append-only), Edge Functions, pgTAP tests.
+  checked against the domain rules by its tests.
+- `apps/web`: React app (the dispatch board), its browser tests (`e2e/`) and the image scripts
+  (`tour/`).
 - `docs/decisions/`: one ADR per decision someone could question.
-- `docs/assumptions.md`: every invented rule and simulated rate.
+- `docs/assumptions.md`: every invented rule, number and simplification.
 
 ## Commands
 
@@ -29,7 +29,6 @@ Created in task P0-1. Keep this list true as scripts change.
 - Build every package that has a build script: `pnpm build`
 - Blocked words: `node scripts/check-blocked-words.ts [--range <base>..<head>]` (default
   `origin/main..HEAD`)
-- Local database: `pnpm db:start`, `pnpm db:reset`, `pnpm db:test` (pgTAP). Added in a later task.
 - Browser tests (Playwright, Chromium, with axe): `pnpm e2e`. Builds the web app and tests it in
   `vite preview`.
   - First time only: `pnpm --filter @fleet-preflight/web exec playwright install chromium`
@@ -47,43 +46,19 @@ Created in task P0-1. Keep this list true as scripts change.
   Repo merge settings: squash only, title = PR title, message = commit messages, branch deleted on
   merge.
 - Merge with the default squash message. Guard can't see edits made in the merge dialog.
-- If BLOCKED_TERMS is missing, blocked-words fails on every PR and nothing can merge. Fix: the owner
-  recreates the secret. Never turn off the ruleset to get around it.
-- **Guard workflow** (`.github/workflows/guard.yml`, on every pull request, including title and
-  description edits):
-  - `gitleaks` scans the PR's commits for secrets. The gitleaks version is pinned and the download is
-    checksum-verified. Findings are redacted.
-  - `blocked-words` checks a private word list against:
-    - the checked-out tree: every file path, and the contents of every file except `pnpm-lock.yaml`;
-    - every commit in the PR: its message, the lines it adds, and the paths it adds or renames to.
-      A word added and later removed in the same PR is still caught.
-    - the PR title and description.
-  - It prints counts only and fails if the list is missing.
-- **Locally** (Lefthook):
-  - pre-commit runs `gitleaks` on staged changes, if gitleaks is installed.
-  - pre-push runs the blocked-words check on **the commit you're on** (HEAD): its tree, plus every
-    commit in `origin/main..HEAD`. Uncommitted edits are ignored. If you push a branch other than the
-    one checked out, CI is the check for it.
-  - It prints `path:line` and `commit <short sha> (reason)` only, never the word. It never prints a
-    path that contains a word, only a count. Open each location to see the word.
-- **The word list lives outside the repo:** the `BLOCKED_TERMS` repo secret in CI, and
-  `~/.config/fleet-preflight/blocked-terms.txt` locally. One entry per line. Only the owner creates
-  or edits either; agents never read or print them.
-- **Matching limits:**
-  - Entries are trimmed and matched as plain-text substrings, ignoring case, so `" ai "` becomes `ai`
-    and also matches inside `maintain`.
-  - Matching is one line at a time, so a phrase that wraps onto the next line (common in Prettier's
-    Markdown) is missed. Prefer single words.
-  - Files with a NUL byte count as binary and are skipped, which includes UTF-16 text files.
+- Guard (`.github/workflows/guard.yml`, on every pull request): `gitleaks` scans the PR's commits for
+  secrets; locally, Lefthook's pre-commit runs it on staged changes if gitleaks is installed.
+- Blocked terms: a private list of terms that must never be committed (such as real company names)
+  lives outside the repo, as the `BLOCKED_TERMS` CI secret and `~/.config/fleet-preflight/blocked-terms.txt`
+  locally. Only the owner edits either; agents never read or print them.
+  - CI (Guard) and the pre-push hook check the tree, the commits, and the PR title and description, and
+    print only locations. If the secret is missing, every PR fails until the owner recreates it.
+  - Matching is case-insensitive substrings, one line at a time, so prefer single words.
 
 ## Conventions
 
 - A rule returns a decision plus its reasons. A "no" is a value, never an exception.
 - Time uses the Temporal API only. Store UTC. Inject the clock; never read it inside domain code.
-- Postgres enforces every invariant (constraints, exclusion constraints, transactions).
-- Migrations are append-only. Never edit one that has been applied.
-- Every table has row-level security on and explicit grants. Nothing is exposed by default.
-- No slow or outside work inside a database transaction. Queue it with Supabase Queues.
 - Validate data at the edges with Zod.
 - Name things in domain words: mission, truck, trailer, terminal, hold, pass, corridor (a stretch of
   road; weather is forecast per corridor), lane (a terminal-to-terminal route over one corridor, either
@@ -97,7 +72,6 @@ Created in task P0-1. Keep this list true as scripts change.
 - Plan before editing. Write the failing test before the fix.
 - Never commit secrets. `.env*` is ignored; `env.example` lists variable names only.
 - No real company names in code, docs or data.
-- Keep code, commits, pull requests and docs about the project only.
 
 ## Gotchas
 
@@ -126,3 +100,6 @@ Created in task P0-1. Keep this list true as scripts change.
 - Claude Code can't read or write .env files (deny rule); the owner creates them. The rule matches
   every name starting with `.env`, and an allow rule can't override a deny, so a template, if we ever
   need one, is named `env.example` (no leading dot).
+- Link previews (LinkedIn and others) cache the image by its URL. Whenever `public/og-image.png`
+  changes, bump `?v=` on og:image and twitter:image in `apps/web/index.html` and in
+  `apps/web/src/page-meta.test.ts`.

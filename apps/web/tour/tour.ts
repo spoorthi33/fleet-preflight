@@ -1,26 +1,37 @@
-// Records the README's tour GIF: builds the app, serves it with `vite preview`, drives it in
-// Chromium with a fake cursor, captions and arrows drawn over it, then turns the video into
-// docs/images/tour.gif (and a full-size tour.mp4 in apps/web/tour-output/, which git ignores).
+// Rebuilds every image: the README screenshots and the link preview (see stills.ts), then the tour
+// GIF. For the GIF it serves a fresh build, drives it in Chromium with a fake cursor, captions and
+// arrows drawn over it, and turns the video into docs/images/tour.gif (and a full-size tour.mp4 in
+// apps/web/tour-output/, which git ignores).
 //
-//   pnpm tour
+//   pnpm tour                  # the GIF in dark, the README's theme for it
+//   pnpm tour --theme light
 //
 // A local tool, not a test: it loads the real map tiles, so it needs the network and ffmpeg. Every
 // number in a caption is read back from the page first, so a changed demo night stops the script
 // instead of producing a wrong GIF.
 
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, rmSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
-import type { BrowserContext, Locator, Page, Request } from "@playwright/test";
+import type { Browser, BrowserContext, Locator, Page, Request } from "@playwright/test";
 
+import type { Theme } from "../src/theme.ts";
+import {
+  boardContext,
+  MAP_ORIGIN,
+  now,
+  ORIGIN,
+  root,
+  serveBuild,
+  themeArgument,
+  web,
+} from "./browser.ts";
 import type { Box } from "./overlay.ts";
 import { installOverlay } from "./overlay.ts";
+import { makeStills } from "./stills.ts";
 
-const PORT = 4174;
-const ORIGIN = `http://localhost:${PORT}`;
 const SIZE = { width: 1280, height: 800 };
 /** 8 MB. Sizes here are in decimal MB (1,000,000 bytes). */
 const MAX_BYTES = 8_000_000;
@@ -39,14 +50,9 @@ const READ_MS = 2200;
 /** Over this, the GIF isn't written: shorten READ_MS (never under 2000) instead. */
 const TARGET_SECONDS = 35;
 
-const web = join(dirname(fileURLToPath(import.meta.url)), "..");
-const root = join(web, "../..");
 const output = join(web, "tour-output");
 const gifPath = join(root, "docs/images/tour.gif");
 
-// Elapsed time for pacing a recording, not domain time (the Temporal rule is for domain time), so
-// performance.now(): monotonic, unlike Date.now().
-const now = () => performance.now();
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(2)} MB`;
 
 function hasFfmpeg(): boolean {
@@ -56,42 +62,6 @@ function hasFfmpeg(): boolean {
   } catch {
     return false;
   }
-}
-
-/** Whether anything answers at `url`. */
-async function answers(url: string): Promise<boolean> {
-  try {
-    await fetch(url);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Waits for the server to answer; fails at once if it exits first (a busy port, for one). */
-async function waitForServer(
-  url: string,
-  timeoutMs: number,
-  exited: () => string | undefined,
-): Promise<void> {
-  const deadline = now() + timeoutMs;
-  while (now() < deadline) {
-    const exit = exited();
-    if (exit !== undefined) {
-      throw new Error(`vite preview exited (${exit}) before it answered at ${url}`);
-    }
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- polling one server, one try at a time
-      if ((await fetch(url)).ok) {
-        return;
-      }
-    } catch {
-      // Not up yet.
-    }
-    // oxlint-disable-next-line no-await-in-loop
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  throw new Error(`vite preview didn't answer at ${url} within ${timeoutMs} ms`);
 }
 
 async function boxOf(locator: Locator): Promise<Box> {
@@ -113,15 +83,13 @@ function expectNumber(what: string, actual: number, expected: number): void {
   }
 }
 
-/** Anything not to the app's own server: the map service, once Speed Insights is blocked. */
-const isMapService = (request: Request) => new URL(request.url()).origin !== ORIGIN;
+const isMapService = (request: Request) => new URL(request.url()).origin === MAP_ORIGIN;
 
 /** A vector tile, by its z/x/y path. */
 const isTile = (url: URL) => /\/\d+\/\d+\/\d+\.pbf$/.test(url.pathname);
 
 /**
- * Tracks the map service's requests (style, sprites, glyphs and tiles: anything not to the app's own
- * server). The returned wait resolves once at least one tile was asked for and none of these requests
+ * Tracks the map service's requests (style, sprites, glyphs and tiles). The returned wait resolves once at least one tile was asked for and none of these requests
  * has been in flight for `quietMs`, or after `capMs`. Context-level events include the tiles MapLibre
  * asks for (checked by a probe while fixing the P0-12 review).
  */
@@ -229,34 +197,19 @@ class Tour {
 }
 
 async function record(
+  browser: Browser,
+  theme: Theme,
   videoDir: string,
 ): Promise<{ video: string; startSeconds: number; tourSeconds: number }> {
-  const browser = await chromium.launch();
+  // The opening plays, since this is a first visit in a fresh context.
+  const context = await boardContext(browser, {
+    theme,
+    opening: true,
+    viewport: SIZE,
+    reducedMotion: "no-preference",
+    recordVideo: { dir: videoDir, size: SIZE },
+  });
   try {
-    const context = await browser.newContext({
-      viewport: SIZE,
-      deviceScaleFactor: 1,
-      colorScheme: "light",
-      reducedMotion: "no-preference",
-      recordVideo: { dir: videoDir, size: SIZE },
-    });
-    // Speed Insights: its script is answered with nothing, and its hosts are never reached.
-    await context.route(
-      (url) => url.origin === ORIGIN && url.pathname.startsWith("/_vercel/"),
-      (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: "" }),
-    );
-    await context.route(
-      (url) => /(^|\.)vercel-(scripts|insights)\.com$/.test(url.hostname),
-      (route) => route.abort("blockedbyclient"),
-    );
-    // A light theme, and the intro note closed so the board has room. sessionStorage stays empty,
-    // so the opening still plays.
-    await context.addInitScript((origin) => {
-      if (location.origin === origin) {
-        localStorage.setItem("fleet-preflight-theme", "light");
-        localStorage.setItem("fleet-preflight-intro", "closed");
-      }
-    }, ORIGIN);
     await context.addInitScript(installOverlay, ORIGIN);
 
     const page = await context.newPage();
@@ -399,7 +352,7 @@ async function record(
       tourSeconds: (ended - started) / 1000,
     };
   } finally {
-    await browser.close();
+    await context.close();
   }
 }
 
@@ -453,49 +406,17 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // A server left on the port (say, by an earlier run) would be recorded instead of this build.
-  if (await answers(ORIGIN)) {
-    console.error(`Something already answers at ${ORIGIN}. Stop it, then run \`pnpm tour\` again.`);
-    process.exit(1);
-  }
-  execFileSync("pnpm", ["exec", "vite", "build"], { cwd: web, stdio: "inherit" });
-  const server = spawn(
-    "pnpm",
-    ["exec", "vite", "preview", "--port", String(PORT), "--strictPort"],
-    {
-      cwd: web,
-      stdio: "ignore",
-      detached: true,
-    },
-  );
-  let exit: string | undefined;
-  server.on("exit", (code, signal) => {
-    exit = signal ?? `code ${code}`;
-  });
-  // The server runs in its own process group, so it is stopped by group: on the way out, and on
-  // Ctrl-C or a kill, when `finally` doesn't run.
-  const stopServer = () => {
-    if (server.pid !== undefined && exit === undefined) {
-      try {
-        process.kill(-server.pid);
-      } catch {
-        // Already gone.
-      }
-    }
-  };
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-    process.once(signal, () => {
-      stopServer();
-      process.exit(128 + (signal === "SIGINT" ? 2 : signal === "SIGTERM" ? 15 : 1));
-    });
-  }
+  const theme = themeArgument(process.argv.slice(2), "dark");
+  const stopServer = await serveBuild();
+  const browser = await chromium.launch();
   try {
-    await waitForServer(ORIGIN, 30_000, () => exit);
+    await makeStills(browser);
+
     rmSync(output, { recursive: true, force: true });
     const tmp = join(output, "work");
     mkdirSync(tmp, { recursive: true });
 
-    const { video, startSeconds, tourSeconds } = await record(tmp);
+    const { video, startSeconds, tourSeconds } = await record(browser, theme, tmp);
     console.log(
       `Tour length: ${tourSeconds.toFixed(1)} s (video trimmed at ${startSeconds.toFixed(2)} s)`,
     );
@@ -530,6 +451,7 @@ async function main(): Promise<void> {
         ` and apps/web/tour-output/tour.mp4`,
     );
   } finally {
+    await browser.close();
     stopServer();
   }
 }

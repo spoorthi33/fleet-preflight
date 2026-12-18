@@ -2,6 +2,33 @@
 
 Newest first. What happened, what surprised me, what I'd do differently.
 
+## 2026-12-18: P0-13 dark visuals
+
+- The tour GIF is now dark: `pnpm tour` takes `--theme light|dark`, default dark. Dark: 31.0 s,
+  12 fps, 960×600, 7.52 MB, every caption number checked as before.
+- The overlays follow the page's theme, read from the `dark` class on `<html>` when each is drawn:
+  - on dark, a light caption pill with dark text;
+  - a near-black halo around the theme's brighter accent;
+  - a dark end-card backdrop.
+
+  The cursor keeps its dark fill and white edge, which reads on both.
+
+- `pnpm stills` (`apps/web/tour/stills.ts`) writes the README screenshots, light and dark at
+  1440×900 and 390×844, and the 1200×630 link preview, in dark. `pnpm tour` runs it first, so one
+  command rebuilds every image. The board is shown as it opens: rain on, the intro note closed, the
+  opening skipped. Motion is reduced, so the logo truck is parked. Before each shot it checks the
+  theme, the rain switch, 4 blocked and the open mission, and it fails over 300 KB. Sizes are
+  73–160 KB.
+- The README shows the dark screenshots to dark-mode visitors with `<picture>` and
+  `prefers-color-scheme`, and the light ones to everyone else.
+- Surprise: the old light screenshots and the link preview still showed the towns' old names from
+  before P0-10. Making them reproducible fixed that.
+- `tour/browser.ts` holds what both share: serving the build, and a context that reaches only the
+  app and the map service. Speed Insights is answered with nothing, and any other host is aborted;
+  before this, the tour aborted only the Vercel hosts. The storage keys and the map service's
+  address come from the app's modules (`intro.ts`, `opening.ts`, `theme.ts`, `map/style.ts`), which
+  Node imports directly because they have only type imports.
+
 ## 2026-12-18: P0-12 tour GIF
 
 - `pnpm tour` (`apps/web/tour/tour.ts`) builds the app, serves it with `vite preview` on port 4174,

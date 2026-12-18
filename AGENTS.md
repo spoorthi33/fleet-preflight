@@ -35,8 +35,11 @@ Created in task P0-1. Keep this list true as scripts change.
   - First time only: `pnpm --filter @fleet-preflight/web exec playwright install chromium`
   - One file: `pnpm --filter @fleet-preflight/web exec playwright test e2e/night.spec.ts`
   - Flakiness check: add `--repeat-each=20`.
-- README tour GIF: `pnpm tour`. A local tool, not in CI: needs ffmpeg and the network (it loads
-  the real map tiles). Writes `docs/images/tour.gif` and `apps/web/tour-output/tour.mp4` (ignored).
+- Every image (local tools, not in CI): `pnpm tour [--theme light|dark]` (default dark). It writes the
+  stills, then the tour GIF `docs/images/tour.gif` and `apps/web/tour-output/tour.mp4` (ignored). Needs
+  ffmpeg and the network (the real map tiles).
+  - Stills only: `pnpm stills`: `docs/images/board-{1440,390}{,-dark}.png` and
+    `apps/web/public/og-image.png` (dark).
 
 ## Checks
 

@@ -53,8 +53,8 @@ export function installOverlay(appOrigin: string): void {
   const pill = document.createElement("div");
   pill.style.cssText = [
     "position:absolute;left:0;top:0;padding:10px 20px;border-radius:999px",
-    "background:rgba(17,20,28,0.92);color:#fff;font:600 22px/1.25 " + FONT,
-    "letter-spacing:-0.01em;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,0.25)",
+    "font:600 22px/1.25 " + FONT,
+    "letter-spacing:-0.01em;white-space:nowrap",
     "opacity:0;transition:opacity 220ms ease",
   ].join(";");
 
@@ -76,7 +76,7 @@ export function installOverlay(appOrigin: string): void {
   const card = document.createElement("div");
   card.style.cssText =
     "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;" +
-    "gap:14px;background:rgba(248,249,251,0.9);backdrop-filter:blur(3px);opacity:0;transition:opacity 500ms ease;";
+    "gap:14px;backdrop-filter:blur(3px);opacity:0;transition:opacity 500ms ease;";
 
   root.append(arrows, pill, cursor, card);
   const attach = () => document.body.append(root);
@@ -86,6 +86,27 @@ export function installOverlay(appOrigin: string): void {
     attach();
   }
 
+  // The page's theme, read when each overlay is drawn: the app puts `dark` on <html>.
+  const isDark = () => document.documentElement.classList.contains("dark");
+  /** Each overlay contrasts with the page: a dark pill on light, a light pill on dark. */
+  const colors = () =>
+    isDark()
+      ? {
+          pill: "rgba(244,246,250,0.96)",
+          pillText: "#11141c",
+          shadow: "0 6px 24px rgba(0,0,0,0.6)",
+          halo: "#0b0e13",
+          backdrop: "rgba(21,26,33,0.92)",
+          title: "#f4f6fa",
+        }
+      : {
+          pill: "rgba(17,20,28,0.92)",
+          pillText: "#fff",
+          shadow: "0 6px 24px rgba(0,0,0,0.25)",
+          halo: "#fff",
+          backdrop: "rgba(248,249,251,0.9)",
+          title: "#11141c",
+        };
   const accent = () =>
     getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2c68d6";
   const clamp = (value: number, low: number, high: number) =>
@@ -139,6 +160,10 @@ export function installOverlay(appOrigin: string): void {
         return;
       }
       pill.textContent = text;
+      const { pill: background, pillText, shadow } = colors();
+      pill.style.background = background;
+      pill.style.color = pillText;
+      pill.style.boxShadow = shadow;
       const width = pill.offsetWidth;
       const height = pill.offsetHeight;
       const left = clamp(x - width / 2, MARGIN, innerWidth - MARGIN - width);
@@ -177,7 +202,7 @@ export function installOverlay(appOrigin: string): void {
           .join(" ");
       const color = accent();
       const parts: [string, string, number][] = [
-        ["#fff", "#fff", 10],
+        [colors().halo, colors().halo, 10],
         [color, color, 4],
       ];
       for (const [stroke, fill, width] of parts) {
@@ -204,11 +229,12 @@ export function installOverlay(appOrigin: string): void {
       cursor.style.opacity = "0";
       const heading = document.createElement("div");
       heading.textContent = title;
-      heading.style.cssText = `font:700 64px/1.1 ${FONT};letter-spacing:-0.03em;color:#11141c;`;
+      heading.style.cssText = `font:700 64px/1.1 ${FONT};letter-spacing:-0.03em;color:${colors().title};`;
       const link = document.createElement("div");
       link.textContent = address;
       link.style.cssText = `font:500 28px/1.2 ${FONT};color:${accent()};`;
       card.replaceChildren(heading, link);
+      card.style.background = colors().backdrop;
       card.style.opacity = "1";
     },
   };

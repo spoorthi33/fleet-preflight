@@ -17,7 +17,8 @@
     "knip": "knip",
     "build": "pnpm -r --if-present build",
     "e2e": "pnpm --filter @fleet-preflight/web e2e",
-    "tour": "pnpm --filter @fleet-preflight/web tour"
+    "tour": "pnpm --filter @fleet-preflight/web tour",
+    "stills": "pnpm --filter @fleet-preflight/web stills"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
